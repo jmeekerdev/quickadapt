@@ -9,7 +9,16 @@
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
     in
     {
-      packages = forAll (pkgs: rec {
+      packages = forAll (pkgs: let
+        # The QML config, copied to the store under a fixed name. Quickshell
+        # identifies a running instance by its config path, so `quickadapt` and
+        # `qa` must both use this same path.
+        shell-config = pkgs.lib.cleanSourceWith {
+          name = "quickadapt-shell";
+          src = ./shell;
+          filter = path: _: !(pkgs.lib.hasPrefix "_" (baseNameOf path));
+        };
+      in rec {
         # Daemon + Firefox native-messaging host. The manifest lands in
         # lib/mozilla/native-messaging-hosts, so on NixOS it can be enabled with
         #   programs.firefox.nativeMessagingHosts.packages = [ quickadaptd ];
@@ -58,18 +67,34 @@
           '';
         };
 
-        # `quickadapt` launches the shell config from the store.
+        # `quickadapt` runs the shell from the store.
         quickadapt = pkgs.writeShellApplication {
           name = "quickadapt";
           runtimeInputs = [ quickshell pkgs.brightnessctl ];
-          text = ''exec qs -p ${./shell} "$@"'';
+          text = ''exec qs -p ${shell-config} "$@"'';
+        };
+
+        # `qa <target> <function> [args]` calls into the running shell;
+        # `qa` alone lists every target and function.
+        qa = pkgs.writeShellApplication {
+          name = "qa";
+          runtimeInputs = [ quickshell ];
+          text = ''
+            if [ $# -eq 0 ]; then exec qs -p ${shell-config} ipc show; fi
+            exec qs -p ${shell-config} ipc call "$@"
+          '';
         };
 
         default = pkgs.symlinkJoin {
           name = "quickadapt-full";
-          paths = [ quickadaptd quickadapt ];
+          paths = [ quickadaptd quickadapt qa ];
         };
       });
+
+      # Home Manager: `imports = [ quickadapt.homeManagerModules.default ];`
+      # then `programs.quickadapt.enable = true;`. See README "Installing".
+      homeManagerModules.default = import ./nix/hm-module.nix self;
+      homeModules.default = self.homeManagerModules.default;
 
       devShells = forAll (pkgs: {
         default = pkgs.mkShell {

@@ -49,11 +49,46 @@ journalctl --user -fu quickadapt-shell      # QML logs
 
 The shell unit runs `./shell` from the checkout, so QML edits hot-reload.
 
-Packaged (`nix build` → `bin/quickadaptd`, `bin/quickadapt`, and the
-native-host manifest under `lib/mozilla/native-messaging-hosts/`):
+### Installing with Home Manager
+
+`nix build` gives `bin/quickadaptd`, `bin/quickadapt` (the shell, run from a
+store copy of `./shell`), `bin/qa`, and the native-host manifest under
+`lib/mozilla/native-messaging-hosts/`. The Home Manager module installs these
+and wires everything up, so nothing runs from the checkout:
 
 ```nix
-# in a NixOS config, with this flake as input `quickadapt`:
+# flake inputs
+quickadapt.url = "github:<you>/quickAdapt";   # or "path:/home/<you>/devel/quickAdapt"
+
+# home-manager modules
+imports = [ inputs.quickadapt.homeManagerModules.default ];
+programs.quickadapt = {
+  enable = true;                    # packages on PATH: quickadaptd, quickadapt, qa
+  # systemd.enable = true;          # default: both user units, restart on crash
+  # firefox.nativeMessagingHost = true;   # default: ~/.mozilla/native-messaging-hosts/quickadapt.json
+  claude.hooks = true;              # merge the hooks into ~/.claude/settings.json at activation
+  niri.bindings = true;             # write ~/.config/niri/quickadapt.kdl (calls the packaged qa)
+};
+```
+
+The units are the same as `install-units.sh` writes, so switching from the
+repo units over to the module needs some cleanup first:
+
+- Run `systemctl --user disable quickadaptd quickadapt-shell` and remove the two
+  files from `~/.config/systemd/user/`.
+- Remove `~/.mozilla/native-messaging-hosts/quickadapt.json`, and the
+  `~/.config/niri/quickadapt.kdl` symlink if `niri.bindings` is on. Home Manager
+  won't overwrite files it doesn't own.
+
+`claude.hooks` edits `settings.json` in place with jq. It only replaces hooks
+that run `quickadaptd claude-hook`, and leaves other hooks and settings alone.
+If Home Manager's `programs.firefox` manages the native-hosts directory, turn
+`firefox.nativeMessagingHost` off and add the package to
+`programs.firefox.nativeMessagingHosts` instead.
+
+Without Home Manager, on NixOS:
+
+```nix
 environment.systemPackages = [ quickadapt.packages.${system}.default ];
 programs.firefox.nativeMessagingHosts.packages = [ quickadapt.packages.${system}.quickadaptd ];
 ```
