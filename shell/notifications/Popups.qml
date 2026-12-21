@@ -4,24 +4,29 @@ import QtQuick
 import QtQuick.Layouts
 import "../services"
 
-// Popup stack in the top-right corner, below the bar.
+// Popup stack in the top-right corner, tucked under the bar's right edge.
 PanelWindow {
     screen: Quickshell.screens[0]
     anchors { top: true; right: true }
-    margins { top: 8; right: 8 }
+    margins { top: 2; right: Theme.barGap + 4 - pad }
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickadapt-popups"
     color: "transparent"
+    mask: Region { item: stack }
+
+    // Transparent padding so card glows aren't clipped.
+    readonly property int pad: 24
 
     visible: Notifs.popups.length > 0
-    implicitWidth: 380
-    implicitHeight: stack.implicitHeight
+    implicitWidth: 380 + 2 * pad
+    implicitHeight: stack.implicitHeight + 2 * pad
 
     ColumnLayout {
         id: stack
-        width: parent.width
-        spacing: 8
+        x: pad; y: pad / 2
+        width: 380
+        spacing: 10
 
         Repeater {
             model: Notifs.popups
@@ -37,7 +42,6 @@ PanelWindow {
                         onTimedOut: Notifs.hidePopup(modelData.key)
                     }
                 }
-
                 Component {
                     id: cardC
                     NotificationCard {

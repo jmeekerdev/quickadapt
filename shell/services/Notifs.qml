@@ -51,7 +51,17 @@ Singleton {
         popups = [];
         held = [];
     }
+    // Opening the center takes keyboard focus, so niri reports nothing focused and
+    // the activity drops to idle; remember what we were doing when it opened.
+    property string openedKind: "idle"
+    property string openedLabel: ""
+    property bool openedHolding: false
     function toggleCenter() {
+        if (!centerOpen) {
+            openedKind = Activity.kind;
+            openedLabel = Activity.label;
+            openedHolding = holding && !dnd;
+        }
         centerOpen = !centerOpen;
         if (centerOpen) { popups = []; held = []; }
     }

@@ -33,15 +33,37 @@
           meta.mainProgram = "quickadaptd";
         };
 
+        # Fonts the shell styles with (Inter + Material Symbols icons), layered
+        # on top of the system fontconfig so emoji/CJK fallbacks still work.
+        fontsConf = pkgs.writeText "quickadapt-fonts.conf" ''
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+          <fontconfig>
+            <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+            <dir>${pkgs.inter}/share/fonts</dir>
+            <dir>${pkgs.material-symbols}/share/fonts</dir>
+          </fontconfig>
+        '';
+
+        # Quickshell wrapped with the bundled fonts and the Papirus icon theme.
+        quickshell = pkgs.symlinkJoin {
+          name = "quickshell-quickadapt";
+          paths = [ pkgs.quickshell ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            for b in $out/bin/*; do
+              wrapProgram "$b" --set-default FONTCONFIG_FILE ${fontsConf} \
+                --suffix XDG_DATA_DIRS : ${pkgs.papirus-icon-theme}/share
+            done
+          '';
+        };
+
         # `quickadapt` launches the shell config from the store.
         quickadapt = pkgs.writeShellApplication {
           name = "quickadapt";
-          runtimeInputs = [ pkgs.quickshell ];
+          runtimeInputs = [ quickshell ];
           text = ''exec qs -p ${./shell} "$@"'';
         };
-
-        # Pinned Quickshell, used by scripts/session.sh in development.
-        quickshell = pkgs.quickshell;
 
         default = pkgs.symlinkJoin {
           name = "quickadapt-full";
@@ -52,7 +74,7 @@
       devShells = forAll (pkgs: {
         default = pkgs.mkShell {
           inputsFrom = [ self.packages.${pkgs.stdenv.hostPlatform.system}.quickadaptd ];
-          packages = with pkgs; [ quickshell rustfmt clippy rust-analyzer web-ext ];
+          packages = with pkgs; [ self.packages.${pkgs.stdenv.hostPlatform.system}.quickshell rustfmt clippy rust-analyzer web-ext ];
         };
       });
     };

@@ -1,3 +1,4 @@
+//@ pragma IconTheme Papirus-Dark
 // quickAdapt — a Quickshell shell that adapts to what you're doing.
 // Run: qs -p shell
 import Quickshell

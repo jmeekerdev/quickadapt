@@ -1,30 +1,54 @@
 import QtQuick
 import "../services"
+import "../widgets"
 
 // Bell: left click toggles history, right click toggles Do Not Disturb.
-// The count turns the activity accent while notifications are being held.
-Item {
-    implicitWidth: row.implicitWidth
-    implicitHeight: 22
+// Held notifications (during video/Claude) tint it with the activity accent.
+Rectangle {
+    id: btn
+    property var accent
+    readonly property bool held: Notifs.held.length > 0
 
-    Row {
-        id: row
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 4
+    implicitWidth: 28
+    implicitHeight: 28
+    radius: 14
+    color: area.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+    Behavior on color { ColorAnimation { duration: 120 } }
+
+    Icon {
+        id: bell
+        anchors.centerIn: parent
+        name: Notifs.dnd ? "notifications_off" : btn.held ? "notifications_paused"
+            : Notifs.count > 0 ? "notifications_unread" : "notifications"
+        fill: Notifs.count > 0 ? 1 : 0
+        size: 18
+        color: Notifs.dnd ? Theme.muted : btn.held ? btn.accent.a1 : Theme.fg
+    }
+
+    // Count bubble.
+    Rectangle {
+        visible: Notifs.count > 0 && !Notifs.dnd
+        anchors { right: parent.right; top: parent.top; rightMargin: -1; topMargin: 0 }
+        width: Math.max(14, n.implicitWidth + 6)
+        height: 14
+        radius: 7
+        color: btn.held ? btn.accent.a1 : Theme.danger
+        border.width: 1.5
+        border.color: Theme.glassHi
         Text {
-            text: Notifs.dnd ? "🔕" : "🔔"
-            font.pixelSize: 13
-            opacity: Notifs.holding ? 0.6 : 1
-        }
-        Text {
-            visible: Notifs.count > 0
-            text: Notifs.count
-            color: Notifs.held.length > 0 ? Theme.accent(Activity.kind) : Theme.muted
-            font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
+            id: n
+            anchors.centerIn: parent
+            text: Notifs.count > 9 ? "9+" : Notifs.count
+            color: "#14141a"
+            font { family: Theme.font; pixelSize: 8; weight: Font.Black }
         }
     }
+
     MouseArea {
+        id: area
         anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: m => {
             if (m.button === Qt.RightButton) Notifs.dnd = !Notifs.dnd;

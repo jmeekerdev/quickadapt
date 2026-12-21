@@ -1,28 +1,54 @@
 import QtQuick
+import QtQuick.Layouts
 import "../services"
+import "../widgets"
 
-// "N more arrived while you were in X" — click to open the notification center.
-Rectangle {
+// "N held while you were in X" — click to open the notification center.
+Glass {
     id: card
     property int count
     property string during
     signal timedOut()
 
+    tint: Theme.accent(Activity.kind)
+    glow: 0.25
+    wash: 0.12
     implicitWidth: 380
-    implicitHeight: 40
-    radius: 10
-    color: Theme.surface
-    border.width: 1
-    border.color: Qt.rgba(1, 1, 1, 0.08)
+    implicitHeight: 52
+    transform: SlideIn { target: card }
 
-    Timer { running: !hover.hovered; interval: 7000; onTriggered: card.timedOut() }
     HoverHandler { id: hover }
     TapHandler { onTapped: { card.timedOut(); Notifs.toggleCenter(); } }
 
-    Text {
-        anchors.centerIn: parent
-        text: `${card.count} more held during ${card.during} — open history`
-        color: Theme.fg
-        font { family: Theme.font; pixelSize: 12 }
+    RowLayout {
+        anchors { fill: parent; leftMargin: 14; rightMargin: 12; bottomMargin: 4 }
+        spacing: 10
+        Rectangle {
+            implicitWidth: n.implicitWidth + 14; implicitHeight: 22
+            radius: 11
+            color: card.tint
+            Text {
+                id: n
+                anchors.centerIn: parent
+                text: "+" + card.count
+                color: "#14141a"
+                font { family: Theme.font; pixelSize: 11; weight: Font.Black }
+            }
+        }
+        Text {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            text: `held while you were in ${card.during}`
+            color: Theme.fg
+            font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+        }
+        Icon { name: "arrow_forward"; size: 16; color: Theme.muted }
+    }
+    Lifetime {
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12; bottomMargin: 6 }
+        paused: hover.hovered
+        duration: 7000
+        color: card.tint
+        onExpired: card.timedOut()
     }
 }
