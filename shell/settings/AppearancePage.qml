@@ -1,0 +1,204 @@
+import QtQuick
+import QtQuick.Layouts
+import "../services"
+import "../widgets"
+
+// Activity colours and the wallpaper.
+ColumnLayout {
+    id: page
+    property string kind: "claude"
+    readonly property color tint: Theme.accent(kind)
+    spacing: 14
+
+    // Colour pairs that sit well on the dark glass (first, second hue).
+    readonly property var palette: [
+        ["#d97757", "#f0a35e"], ["#f7768e", "#ff9e64"], ["#ff007c", "#bb9af7"], ["#e0af68", "#ff9e64"],
+        ["#9ece6a", "#73daca"], ["#41a6b5", "#9ece6a"], ["#2ac3de", "#73daca"], ["#7dcfff", "#7aa2f7"],
+        ["#7aa2f7", "#bb9af7"], ["#bb9af7", "#7aa2f7"], ["#c0caf5", "#a9b1d6"], ["#8a8a99", "#5a5a6e"]
+    ]
+
+    Text {
+        text: "Activity colours"
+        color: Theme.fg
+        font { family: Theme.font; pixelSize: 15; weight: Font.Bold }
+    }
+    Text {
+        Layout.fillWidth: true
+        text: "Each activity tints the bar, docks, launcher and wallpaper. Pick an activity, then a colour."
+        wrapMode: Text.WordWrap
+        color: Theme.muted
+        font { family: Theme.font; pixelSize: 12 }
+    }
+    GridLayout {
+        Layout.fillWidth: true
+        columns: 5
+        rowSpacing: 8
+        columnSpacing: 8
+        Repeater {
+            model: Prefs.kinds
+            Rectangle {
+                id: tile
+                required property string modelData
+                readonly property bool on: page.kind === modelData
+                readonly property color c1: Theme.accent(modelData)
+                readonly property color c2: Theme.accent2(modelData)
+                Layout.fillWidth: true
+                implicitHeight: 64
+                radius: 14
+                color: on ? Theme.alpha(c1, 0.14) : ta.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0.025)
+                border.width: 1
+                border.color: on ? Theme.alpha(c1, 0.6) : Theme.hairline
+                Behavior on color { ColorAnimation { duration: 140 } }
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 5
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 28; height: 28; radius: 14
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: tile.c1 }
+                            GradientStop { position: 1; color: tile.c2 }
+                        }
+                        Icon { anchors.centerIn: parent; name: Theme.icon(tile.modelData); size: 16; fill: 1; color: "#14141a" }
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Prefs.kindLabel(tile.modelData)
+                        color: tile.on ? Theme.fg : Theme.muted
+                        font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold }
+                    }
+                }
+                MouseArea {
+                    id: ta
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: page.kind = tile.modelData
+                }
+            }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 7
+        Repeater {
+            model: page.palette
+            Rectangle {
+                id: sw
+                required property var modelData
+                readonly property bool on: Theme.accent(page.kind).toString() === Qt.color(modelData[0]).toString()
+                                        && Theme.accent2(page.kind).toString() === Qt.color(modelData[1]).toString()
+                implicitWidth: 30; implicitHeight: 30; radius: 15
+                scale: sa.containsMouse ? 1.12 : 1
+                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
+                gradient: Gradient {
+                    GradientStop { position: 0; color: sw.modelData[0] }
+                    GradientStop { position: 1; color: sw.modelData[1] }
+                }
+                border.width: sw.on ? 2 : 0
+                border.color: Theme.fg
+                Icon { visible: sw.on; anchors.centerIn: parent; name: "check"; size: 16; weight: 700; color: "#14141a" }
+                MouseArea {
+                    id: sa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Prefs.setAccent(page.kind, sw.modelData)
+                }
+            }
+        }
+        Item { Layout.fillWidth: true }
+        TextButton {
+            visible: Prefs.accents[page.kind] !== undefined
+            text: "Default"
+            icon: "restart_alt"
+            onClicked: Prefs.setAccent(page.kind, null)
+        }
+    }
+
+    Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.hairline }
+
+    Text {
+        text: "Wallpaper"
+        color: Theme.fg
+        font { family: Theme.font; pixelSize: 15; weight: Font.Bold }
+    }
+    Field {
+        title: "Image"
+        hint: Wallpaper.image ? "The activity colour is washed over it" : "None: soft light in the activity's colours"
+        RowLayout {
+            spacing: 8
+            Rectangle {
+                implicitWidth: 260
+                implicitHeight: 32
+                radius: 10
+                color: Qt.rgba(1, 1, 1, 0.05)
+                border.width: 1
+                border.color: path.activeFocus ? Theme.alpha(page.tint, 0.6) : Theme.hairline
+                TextInput {
+                    id: path
+                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                    verticalAlignment: TextInput.AlignVCenter
+                    clip: true
+                    text: Wallpaper.image
+                    color: Theme.fg
+                    selectionColor: Theme.alpha(page.tint, 0.5)
+                    font { family: Theme.font; pixelSize: 12 }
+                    onAccepted: page.applyImage()
+                    Text {
+                        visible: !path.text && !path.activeFocus
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "~/Pictures/wall.jpg, then Enter"
+                        color: Theme.muted
+                        font: path.font
+                    }
+                }
+            }
+            TextButton {
+                visible: Wallpaper.image !== ""
+                text: "Clear"
+                onClicked: { Wallpaper.image = ""; Wallpaper.save(); }
+            }
+        }
+    }
+    Text {
+        visible: page.imageError !== ""
+        text: page.imageError
+        color: Theme.danger
+        font { family: Theme.font; pixelSize: 11 }
+    }
+    Field {
+        visible: Wallpaper.image !== ""
+        title: "Colour wash"
+        Slider {
+            implicitWidth: 260
+            icon: "palette"
+            c1: Theme.accent(Activity.kind); c2: Theme.accent2(Activity.kind)
+            value: Wallpaper.tint
+            onMoved: v => { Wallpaper.tint = v; Wallpaper.save(); }
+        }
+    }
+    Field {
+        visible: Wallpaper.image !== ""
+        title: "Darken"
+        Slider {
+            implicitWidth: 260
+            icon: "contrast"
+            c1: Theme.accent(Activity.kind); c2: Theme.accent2(Activity.kind)
+            value: Wallpaper.dim
+            onMoved: v => { Wallpaper.dim = v; Wallpaper.save(); }
+        }
+    }
+    Item { Layout.fillHeight: true }
+
+    property string imageError: ""
+    function applyImage() {
+        const p = Wallpaper.expand(path.text.trim());
+        if (p === "") { Wallpaper.image = ""; Wallpaper.save(); imageError = ""; return; }
+        if (!p.startsWith("/")) { imageError = "Use a full path, or one starting with ~/"; return; }
+        imageError = "";
+        Wallpaper.image = p;
+        Wallpaper.save();
+        path.focus = false;
+    }
+}

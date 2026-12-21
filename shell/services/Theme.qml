@@ -62,8 +62,9 @@ Singleton {
         generic: "widgets"
     })
 
-    function accent(kind) { return accents[kind] || accents.generic; }
-    function accent2(kind) { return accents2[kind] || accents2.generic; }
+    // Prefs.accents holds the user's overrides from the settings window.
+    function accent(kind) { const o = Prefs.accents[kind]; return o ? o[0] : accents[kind] || accents.generic; }
+    function accent2(kind) { const o = Prefs.accents[kind]; return o ? o[1] : accents2[kind] || accents2.generic; }
     function icon(kind) { return icons[kind] || icons.generic; }
     // Accepts a color or a "#rrggbb" string.
     function alpha(c, a) { const k = Qt.darker(c, 1.0); return Qt.rgba(k.r, k.g, k.b, a); }

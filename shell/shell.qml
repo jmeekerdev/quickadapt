@@ -13,6 +13,7 @@ import "tray"
 import "services"
 import "desktop"
 import "dock"
+import "settings"
 
 ShellRoot {
     // Wallpaper, and its darker copy for the overview backdrop.
@@ -39,6 +40,7 @@ ShellRoot {
     QuickSettings {}
     LauncherWindow {}
     TrayMenu {}
+    SettingsWindow {}
 
     // Services that must run from startup rather than on first use.
     Component.onCompleted: ClipHistory.paused

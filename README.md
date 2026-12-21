@@ -126,12 +126,37 @@ changes from any source show an OSD. Any MPRIS player shows a now-playing chip.
 
     qs -p shell ipc call sys volumeUp|volumeDown|mute|brightnessUp|brightnessDown|togglePanel|status
 
+## Settings
+
+`Mod+Ctrl+S`, or the tune button in quick settings, opens the settings window.
+Changes apply as you make them:
+
+- **Layouts**: bar and side dock for each activity, drawn as a small diagram.
+  The activity you are editing is shown on screen while the page is open.
+- **Notifications**: which activities hold notifications, how many pop up when
+  holding ends, and a daily Do Not Disturb schedule. The schedule turns DND on
+  at the start and off at the end, so you can still switch it by hand between.
+- **Appearance**: the colour pair for each activity, and the wallpaper image,
+  colour wash and darkening.
+
+Layouts are saved in `~/.config/quickadapt/layouts.json` (see Layouts below), and
+the rest in `~/.config/quickadapt/settings.json`; both are re-read when edited by
+hand:
+
+    { "hold": ["video", "claude"], "replayMax": 3,
+      "dndSchedule": { "enabled": true, "from": "22:00", "to": "07:00" },
+      "accents": { "claude": ["#d97757", "#f0a35e"] } }
+
+    qs -p shell ipc call settings toggle|get
+    qs -p shell ipc call settings openPage layouts|notifications|appearance
+    qs -p shell ipc call settings set replayMax 5      # any key, as JSON; null resets
+
 ## Notifications
 
 The shell is the notification server. Popups appear under the right end of the
 bar, except while you watch video, work in Claude Code, are in a call or have
 Do Not Disturb on: then they wait quietly in the history, and when that ends
-the last three pop up with a card summing up the rest by app ("Slack 4 ·
+the last three (configurable) pop up with a card summing up the rest by app ("Slack 4 ·
 Mail 2"). Critical notifications always pop up.
 
 Notifications are grouped by app. A new popup from an app that already has one
@@ -177,7 +202,7 @@ and an icon that needs attention shows a pulsing dot.
 
 `niri/quickadapt.kdl` holds the niri bindings for quickAdapt: launcher (`Mod+D`),
 clipboard history (`Mod+Ctrl+V`), quick settings (`Mod+S`), notifications
-(`Mod+N`, `Mod+Shift+N` for Do Not Disturb), the side dock (`Mod+\`, see
+(`Mod+N`, `Mod+Shift+N` for Do Not Disturb), settings (`Mod+Ctrl+S`), the side dock (`Mod+\`, see
 Layouts), lock, and the volume, brightness and media keys. Link it into niri
 and include it:
 
@@ -240,7 +265,7 @@ edge; touch the top edge to bring it back. It also comes back while Claude
 needs you or a shell panel is open.
 
 The layout waits about half a second after the activity changes, so a quick
-alt-tab doesn't reshuffle every window. To change it, write
+alt-tab doesn't reshuffle every window. To change it, use the Layouts page in Settings (`Mod+Ctrl+S`), or write
 `~/.config/quickadapt/layouts.json`; it is re-read when saved, and each entry
 replaces that activity's defaults:
 
@@ -254,7 +279,8 @@ replaces that activity's defaults:
 `meeting` or `browse`; the call layout's key is `meeting`;
 `rest` is `peek` or `rail`. `qa layout preview <activity>` shows an activity's
 layout without switching to it (`qa layout preview ""` to stop), and
-`qa layout get` prints the current one.
+`qa layout get` prints the current one. `qa layout set <activity> '<json>'` stores one
+(`null` for the default).
 
 ## Wallpaper
 

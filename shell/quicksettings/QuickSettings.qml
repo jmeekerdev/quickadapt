@@ -96,6 +96,7 @@ PanelWindow {
                     }
                 }
                 Item { Layout.fillWidth: true }
+                RoundButton { icon: "tune"; onClicked: { Sys.panelOpen = false; Prefs.open = true; } }
                 RoundButton { icon: "lock"; onClicked: { Sys.panelOpen = false; Session.lock(); } }
                 RoundButton {
                     icon: "bedtime"

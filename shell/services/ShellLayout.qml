@@ -28,6 +28,17 @@ Singleton {
     readonly property var plain: ({ bar: "full", dock: null })
     property var overrides: ({})
 
+    // From the settings window: store a whole profile for one activity, or drop
+    // the override to go back to the default.
+    function setProfile(kind, p) {
+        const o = Object.assign({}, overrides);
+        if (p) o[kind] = p; else delete o[kind];
+        overrides = o;
+        Quickshell.execDetached(["mkdir", "-p", Prefs.dir]);
+        layoutFile.setText(JSON.stringify(o, null, 2) + "\n");
+    }
+    readonly property var panels: ["claude", "dev", "inbox", "media", "meeting", "browse"]
+
     function profileFor(kind) {
         const base = Object.assign({}, plain, defaults[kind] || {});
         const o = overrides[kind];
@@ -61,7 +72,8 @@ Singleton {
     onKindChanged: expanded = false
 
     FileView {
-        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickadapt/layouts.json"
+        id: layoutFile
+        path: Prefs.dir + "/layouts.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -77,6 +89,11 @@ Singleton {
         function toggle(): void { root.hidden = false; root.expanded = !root.expanded; }
         function pin(): void { root.hidden = false; root.pinned = !root.pinned; }
         function hide(): void { root.hidden = !root.hidden; if (root.hidden) { root.expanded = false; root.pinned = false; } }
+        // Store a profile for an activity as JSON, or "null" to go back to the default.
+        function set(kind: string, json: string): string {
+            try { const p = JSON.parse(json); root.setProfile(kind, p); return JSON.stringify(root.profileFor(kind)); }
+            catch (e) { return "bad JSON: " + e; }
+        }
         function preview(kind: string): string { root.previewKind = kind; return root.kind; }
         function get(): string {
             return JSON.stringify({ kind: root.kind, profile: root.profile,

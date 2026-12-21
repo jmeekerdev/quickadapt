@@ -15,6 +15,7 @@ binds {
     Mod+S hotkey-overlay-title="Quick settings (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "sys" "togglePanel"; }
     Mod+N hotkey-overlay-title="Notifications (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "notifs" "toggleCenter"; }
     Mod+Shift+N hotkey-overlay-title="Do Not Disturb (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "notifs" "toggleDnd"; }
+    Mod+Ctrl+S hotkey-overlay-title="Settings (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "settings" "toggle"; }
 
     // Side dock for the current activity: open it, pin it open (and make
     // room for it), or tuck it away until pressed again.

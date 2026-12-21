@@ -14,9 +14,9 @@ Singleton {
     id: root
 
     property bool dnd: false
-    readonly property var holdKinds: ["video", "claude"]
+    readonly property var holdKinds: Prefs.hold
     readonly property bool holding: dnd || Privacy.inMeeting || holdKinds.indexOf(Activity.kind) !== -1
-    readonly property int replayMax: 3
+    readonly property int replayMax: Prefs.replayMax
 
     property bool centerOpen: false
 
@@ -124,6 +124,16 @@ Singleton {
         for (const n of recent) popNotif(n);
         held = [];
     }
+
+    // Scheduled Do Not Disturb: turns DND on when the window starts and off when
+    // it ends, so toggling it by hand in between still works.
+    property bool inSchedule: false
+    function checkSchedule() {
+        const s = Prefs.inSchedule(new Date());
+        if (s !== inSchedule) { inSchedule = s; dnd = s; }
+    }
+    Timer { interval: 20000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.checkSchedule() }
+    Connections { target: Prefs; function onDndScheduleChanged() { root.checkSchedule(); } }
 
     // Claude Code alerts: a session you aren't looking at needs you or finished.
     // These bypass activity holding (that's the point) but respect DND.
