@@ -9,31 +9,47 @@ struct Proc {
     argv0: String,
 }
 
+fn read_proc(pid: i32) -> Option<Proc> {
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    // "pid (comm) state ppid ..." — comm may contain spaces/parens, so split on the last ')'.
+    let (open, close) = (stat.find('(')?, stat.rfind(')')?);
+    let comm = stat[open + 1..close].to_owned();
+    let ppid = stat[close + 1..].split_whitespace().nth(1)?.parse().ok()?;
+    let argv0 = fs::read(format!("/proc/{pid}/cmdline"))
+        .ok()
+        .and_then(|b| b.split(|&c| c == 0).next().map(|s| String::from_utf8_lossy(s).into_owned()))
+        .unwrap_or_default();
+    Some(Proc { ppid, comm, argv0 })
+}
+
 fn snapshot() -> HashMap<i32, Proc> {
-    let mut out = HashMap::new();
-    let Ok(dir) = fs::read_dir("/proc") else { return out };
-    for entry in dir.flatten() {
-        let Some(pid) = entry.file_name().to_str().and_then(|s| s.parse::<i32>().ok()) else {
-            continue;
-        };
-        let Ok(stat) = fs::read_to_string(format!("/proc/{pid}/stat")) else { continue };
-        // "pid (comm) state ppid ..." — comm may contain spaces/parens, so split on the last ')'.
-        let (Some(open), Some(close)) = (stat.find('('), stat.rfind(')')) else { continue };
-        let comm = stat[open + 1..close].to_owned();
-        let Some(ppid) = stat[close + 1..]
-            .split_whitespace()
-            .nth(1)
-            .and_then(|s| s.parse().ok())
-        else {
-            continue;
-        };
-        let argv0 = fs::read(format!("/proc/{pid}/cmdline"))
-            .ok()
-            .and_then(|b| b.split(|&c| c == 0).next().map(|s| String::from_utf8_lossy(s).into_owned()))
-            .unwrap_or_default();
-        out.insert(pid, Proc { ppid, comm, argv0 });
+    let Ok(dir) = fs::read_dir("/proc") else { return HashMap::new() };
+    dir.flatten()
+        .filter_map(|e| e.file_name().to_str()?.parse::<i32>().ok())
+        .filter_map(|pid| Some((pid, read_proc(pid)?)))
+        .collect()
+}
+
+/// Parent chain of `pid` (excluding itself), nearest first, stopping at init.
+pub fn ancestors(pid: i32) -> Vec<i32> {
+    let mut out = Vec::new();
+    let mut cur = pid;
+    while let Some(p) = read_proc(cur) {
+        if p.ppid <= 1 || out.len() > 64 {
+            break;
+        }
+        out.push(p.ppid);
+        cur = p.ppid;
     }
     out
+}
+
+pub fn is_claude_pid(pid: i32) -> bool {
+    read_proc(pid).is_some_and(|p| is_claude(&p))
+}
+
+pub fn alive(pid: i32) -> bool {
+    fs::metadata(format!("/proc/{pid}")).is_ok()
 }
 
 /// Normalise a program name: basename, and undo NixOS `.foo-wrapped` wrapping.

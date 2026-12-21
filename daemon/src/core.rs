@@ -1,6 +1,7 @@
 //! Central state: owns the model, applies events, publishes snapshots.
 
 use crate::classify::classify;
+use crate::claude;
 use crate::model::{BrowserCtx, Snapshot, Window, Workspace};
 use crate::niri::{self, NiriEvent};
 use crate::{paths, server};
@@ -17,6 +18,8 @@ pub enum Event {
     BrowserGone { conn: u64 },
     /// A command from the shell, forwarded verbatim to the browser extension.
     BrowserCommand(serde_json::Value),
+    /// A Claude Code hook event (see claude.rs).
+    ClaudeHook(serde_json::Value),
     /// Periodic re-check for things without events (e.g. Claude started in a terminal).
     Tick,
 }
@@ -27,6 +30,7 @@ struct Model {
     focused: Option<u64>,
     workspaces: Vec<Workspace>,
     browser: Option<(u64, BrowserCtx)>,
+    claude: claude::Tracker,
 }
 
 impl Model {
@@ -81,12 +85,16 @@ impl Model {
         let browser = self.browser.as_ref().map(|(_, b)| b.clone());
         let mut workspaces = self.workspaces.clone();
         workspaces.sort_by(|a, b| (&a.output, a.idx).cmp(&(&b.output, b.idx)));
+        let windows: Vec<&Window> = self.windows.values().collect();
+        let claude = self.claude.sessions(&windows);
+        let focused_claude = focused.as_ref().is_some_and(|f| claude.iter().any(|s| s.window_id == Some(f.id)));
         Snapshot {
             ty: "state",
-            activity: classify(focused.as_ref(), browser.as_ref()),
+            activity: classify(focused.as_ref(), browser.as_ref(), focused_claude),
             focused,
             browser,
             workspaces,
+            claude,
         }
     }
 }
@@ -138,7 +146,8 @@ pub async fn run_daemon() -> Result<()> {
                 let _ = cmd_tx.send(v.to_string());
                 continue;
             }
-            Event::Tick => {}
+            Event::ClaudeHook(v) => model.claude.apply(&v),
+            Event::Tick => model.claude.prune(),
         }
         let json = serde_json::to_string(&model.snapshot())?;
         state_tx.send_if_modified(|cur| {

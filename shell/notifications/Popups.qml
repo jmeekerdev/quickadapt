@@ -28,7 +28,15 @@ PanelWindow {
             delegate: Loader {
                 required property var modelData
                 Layout.fillWidth: true
-                sourceComponent: modelData.notif ? cardC : summaryC
+                sourceComponent: modelData.notif ? cardC : modelData.alert ? alertC : summaryC
+
+                Component {
+                    id: alertC
+                    AlertCard {
+                        alert: modelData.alert
+                        onTimedOut: Notifs.hidePopup(modelData.key)
+                    }
+                }
 
                 Component {
                     id: cardC

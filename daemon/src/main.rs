@@ -1,3 +1,4 @@
+mod claude;
 mod classify;
 mod core;
 mod model;
@@ -12,7 +13,7 @@ use std::path::Path;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 
-const USAGE: &str = "usage: quickadaptd [daemon | state | send <json> | native-host]";
+const USAGE: &str = "usage: quickadaptd [daemon | state | send <json> | claude-hook | native-host]";
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
@@ -39,6 +40,10 @@ fn main() -> Result<()> {
 
     match sub {
         None | Some("daemon") => rt.block_on(core::run_daemon()),
+        Some("claude-hook") => {
+            rt.block_on(claude::hook());
+            Ok(())
+        }
         Some("state") => rt.block_on(cli_state()),
         Some("send") => {
             let msg = args.get(2).context(USAGE)?;

@@ -44,6 +44,7 @@ PanelWindow {
             }
         }
 
+        ClaudeSessions {}
         NotifButton {}
         Clock {}
     }

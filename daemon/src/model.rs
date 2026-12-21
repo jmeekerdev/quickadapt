@@ -78,6 +78,35 @@ impl Activity {
     }
 }
 
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum ClaudeState {
+    Idle,
+    Working,
+    /// Blocked on the user: permission prompt or question.
+    Waiting,
+}
+
+/// A Claude Code session, tracked via its hooks.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ClaudeSession {
+    pub session_id: String,
+    pub state: ClaudeState,
+    pub cwd: Option<String>,
+    /// Basename of cwd, for display.
+    pub project: Option<String>,
+    /// Notification text while waiting.
+    pub message: Option<String>,
+    /// niri window hosting the session, if one could be matched.
+    pub window_id: Option<u64>,
+    /// Unix seconds when `state` last changed.
+    pub since: u64,
+    #[serde(skip)]
+    pub claude_pid: Option<i32>,
+    #[serde(skip)]
+    pub ancestors: Vec<i32>,
+}
+
 /// The full state pushed to shell clients, one JSON object per line.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Snapshot {
@@ -87,4 +116,5 @@ pub struct Snapshot {
     pub focused: Option<Window>,
     pub browser: Option<BrowserCtx>,
     pub workspaces: Vec<Workspace>,
+    pub claude: Vec<ClaudeSession>,
 }

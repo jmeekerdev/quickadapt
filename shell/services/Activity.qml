@@ -15,12 +15,18 @@ Singleton {
     property var focused: null
     property var browser: null
     property var workspaces: []
+    // Claude Code sessions: { session_id, state: idle|working|waiting, project, message, window_id, since }
+    property var claude: []
+    readonly property var focusedClaude: focused ? claude.find(s => s.window_id === focused.id) || null : null
     readonly property bool online: sock.connected
 
     function send(obj) {
         if (!sock.connected) return;
         sock.write(JSON.stringify(obj) + "\n");
         sock.flush();
+    }
+    function focusWindow(id) {
+        Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(id)]);
     }
     function browserCommand(command, extra) {
         send(Object.assign({ type: "browser-command", command: command }, extra || {}));
@@ -36,6 +42,14 @@ Singleton {
         root.focused = msg.focused;
         root.browser = msg.browser;
         root.workspaces = msg.workspaces;
+        root.claude = msg.claude || [];
+    }
+
+    IpcHandler {
+        target: "activity"
+        function status(): string {
+            return JSON.stringify({ online: root.online, kind: root.kind, claude: root.claude.length });
+        }
     }
 
     Socket {

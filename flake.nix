@@ -51,7 +51,7 @@
 
       devShells = forAll (pkgs: {
         default = pkgs.mkShell {
-          inputsFrom = [ self.packages.${pkgs.system}.quickadaptd ];
+          inputsFrom = [ self.packages.${pkgs.stdenv.hostPlatform.system}.quickadaptd ];
           packages = with pkgs; [ quickshell rustfmt clippy rust-analyzer web-ext ];
         };
       });

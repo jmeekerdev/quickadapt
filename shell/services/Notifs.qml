@@ -69,6 +69,33 @@ Singleton {
         held = [];
     }
 
+    // Claude Code alerts: a session you aren't looking at needs you or finished.
+    // These bypass activity holding (that's the point) but respect DND.
+    property var claudePrev: ({})   // session_id -> state
+    Connections {
+        target: Activity
+        function onClaudeChanged() {
+            const prev = root.claudePrev;
+            const next = {};
+            for (const s of Activity.claude) {
+                next[s.session_id] = s.state;
+                const was = prev[s.session_id];
+                if (was === undefined || was === s.state) continue;
+                const looking = Activity.focused && s.window_id === Activity.focused.id;
+                if (looking || root.dnd || root.centerOpen) continue;
+                const name = s.project || "Claude Code";
+                if (s.state === "waiting")
+                    root.addPopup({ alert: { title: `${name} needs you`, body: s.message || "", windowId: s.window_id, urgent: true } });
+                else if (s.state === "idle" && was === "working")
+                    root.addPopup({ alert: { title: `${name} is done`, body: "Ready for your next prompt", windowId: s.window_id, urgent: false } });
+            }
+            // Drop a stale "needs you" alert once that session moves on.
+            root.popups = root.popups.filter(p => !(p.alert && p.alert.urgent
+                && Activity.claude.some(s => s.window_id === p.alert.windowId && s.state !== "waiting")));
+            root.claudePrev = next;
+        }
+    }
+
     // `qs -p shell ipc call notifs <fn>` — bindable from niri keybinds.
     IpcHandler {
         target: "notifs"

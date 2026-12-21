@@ -70,11 +70,23 @@ Permanent Firefox install: release Firefox only keeps signed add-ons, so
 Debug: `quickadaptd state` prints the current snapshot;
 `quickadaptd send '{"type":"browser-command","command":"toggle-media"}'`.
 
+## Claude Code sessions
+
+Claude Code hooks (in `~/.claude/settings.json`) run `quickadaptd claude-hook` on
+`SessionStart`, `UserPromptSubmit`, `PostToolUse`, `Notification`, `Stop` and
+`SessionEnd`. The daemon tracks each session as `working`, `waiting` (permission
+prompt) or `idle`, and matches it to its niri window by process ancestry. The bar
+shows one chip per session; click a chip to jump to that session's window. When a
+session you're not looking at needs you, or finishes, a popup appears. These
+popups ignore activity holding; only DND silences them. The hook strips prompts and tool
+payloads, never blocks Claude, and is a no-op when the daemon isn't running.
+
 ## Protocol (newline-delimited JSON over `$XDG_RUNTIME_DIR/quickadapt/`)
 
 | socket        | direction       | message |
 |---------------|-----------------|---------|
 | `daemon.sock` | daemon → shell  | `{"type":"state","activity":{kind,label,detail},"focused":…,"browser":…,"workspaces":[…]}` sent on connect and on every change |
 | `daemon.sock` | shell → daemon  | `{"type":"browser-command","command":…}` |
+| `daemon.sock` | hook → daemon   | `{"type":"claude-hook","session_id","hook_event_name","cwd","pids","claude_pid",…}` |
 | `browser.sock`| host → daemon   | `{"type":"tab","url","title","audible","muted"}` |
 | `browser.sock`| daemon → host   | browser commands; the host also sends `{"type":"resync"}` to the extension on (re)connect |

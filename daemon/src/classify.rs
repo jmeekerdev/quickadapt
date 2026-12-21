@@ -16,12 +16,17 @@ const TERMINALS: &[&str] = &[
 ];
 const BROWSERS: &[&str] = &["firefox", "org.mozilla.firefox", "firefox-esr", "librewolf"];
 
-pub fn classify(focused: Option<&Window>, browser: Option<&BrowserCtx>) -> Activity {
+/// `has_claude_session`: a hook-reported Claude Code session lives in this window.
+pub fn classify(focused: Option<&Window>, browser: Option<&BrowserCtx>, has_claude_session: bool) -> Activity {
     let Some(w) = focused else {
         return Activity::new(Kind::Idle, "Desktop", None);
     };
     let app = w.app_id.as_deref().unwrap_or("").to_ascii_lowercase();
     let title = w.title.clone();
+
+    if has_claude_session && !BROWSERS.contains(&app.as_str()) {
+        return Activity::new(Kind::Claude, "Claude Code", title);
+    }
 
     if app == "claude" || app.starts_with("claude-") || app == "com.anthropic.claude" {
         return Activity::new(Kind::Claude, "Claude", title);
@@ -109,7 +114,7 @@ mod tests {
     fn ff(url: &str) -> Activity {
         let w = Window { id: 1, app_id: Some("firefox".into()), ..Default::default() };
         let b = BrowserCtx { url: Some(url.into()), ..Default::default() };
-        classify(Some(&w), Some(&b))
+        classify(Some(&w), Some(&b), false)
     }
 
     #[test]
@@ -124,8 +129,8 @@ mod tests {
 
     #[test]
     fn idle_and_apps() {
-        assert_eq!(classify(None, None).kind, Kind::Idle);
+        assert_eq!(classify(None, None, false).kind, Kind::Idle);
         let w = Window { id: 1, app_id: Some("mpv".into()), ..Default::default() };
-        assert_eq!(classify(Some(&w), None).kind, Kind::Video);
+        assert_eq!(classify(Some(&w), None, false).kind, Kind::Video);
     }
 }

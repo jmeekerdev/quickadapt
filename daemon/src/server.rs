@@ -42,19 +42,24 @@ pub async fn serve_shell(listener: UnixListener, state: watch::Sender<String>, t
             let (r, mut w) = stream.into_split();
             let mut lines = BufReader::new(r).lines();
             rx.mark_changed();
+            // Fire-and-forget clients (claude-hook, `send`) close before reading;
+            // a failed write must not stop us reading what they sent.
+            let mut writable = true;
             loop {
                 tokio::select! {
-                    ch = rx.changed() => {
-                        if ch.is_err() { break }
+                    ch = rx.changed(), if writable => {
+                        if ch.is_err() { writable = false; continue }
                         let s = rx.borrow_and_update().clone();
                         if s.is_empty() { continue }
-                        if w.write_all(format!("{s}\n").as_bytes()).await.is_err() { break }
+                        if w.write_all(format!("{s}\n").as_bytes()).await.is_err() { writable = false }
                     }
                     line = lines.next_line() => match line {
                         Ok(Some(l)) => {
                             let Ok(v) = serde_json::from_str::<Value>(&l) else { continue };
                             if v["type"] == "browser-command" {
                                 let _ = tx.send(Event::BrowserCommand(v)).await;
+                            } else if v["type"] == "claude-hook" {
+                                let _ = tx.send(Event::ClaudeHook(v)).await;
                             }
                         }
                         _ => break,
