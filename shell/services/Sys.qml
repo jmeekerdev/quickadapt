@@ -18,6 +18,14 @@ Singleton {
 
     signal changed(string what)
 
+    property bool panelOpen: false     // quick settings
+
+    // Silence the OSD for a moment (idle dimming changes brightness quietly).
+    property bool muteOsd: false
+    function quiet(ms) { muteOsd = true; quietTimer.interval = ms; quietTimer.restart(); }
+    Timer { id: quietTimer; onTriggered: root.muteOsd = false }
+    function notify(what) { if (!muteOsd) changed(what); }
+
     // ── Battery ──────────────────────────────────────────────────────
     property bool hasBattery: false
     property int battery: 100            // percent
@@ -85,8 +93,8 @@ Singleton {
     property bool sinkSettled: false
     onSinkChanged: { sinkSettled = false; settle.restart(); }
     Timer { id: settle; interval: 800; running: true; onTriggered: root.sinkSettled = true }
-    onVolumeChanged: if (sinkSettled) changed("volume")
-    onMutedChanged: if (sinkSettled) changed("volume")
+    onVolumeChanged: if (sinkSettled) notify("volume")
+    onMutedChanged: if (sinkSettled) notify("volume")
 
     // ── Brightness ───────────────────────────────────────────────────
     property string backlight: ""
@@ -95,11 +103,19 @@ Singleton {
     readonly property bool hasBrightness: backlight !== "" && maxBrightness > 0
     readonly property real brightness: hasBrightness ? rawBrightness / maxBrightness : 0
 
+    // Throttled: a slider drag would otherwise spawn brightnessctl per pixel.
+    property int pendingBrightness: -1
     function setBrightness(v) {
         if (!hasBrightness) return;
-        const pct = Math.round(Math.max(0.01, Math.min(1, v)) * 100);
-        Quickshell.execDetached(["brightnessctl", "-q", "-d", backlight, "set", pct + "%"]);
+        pendingBrightness = Math.round(Math.max(0.01, Math.min(1, v)) * 100);
+        if (!brightnessTimer.running) { applyBrightness(); brightnessTimer.start(); }
     }
+    function applyBrightness() {
+        if (pendingBrightness < 0) return;
+        Quickshell.execDetached(["brightnessctl", "-q", "-d", backlight, "set", pendingBrightness + "%"]);
+        pendingBrightness = -1;
+    }
+    Timer { id: brightnessTimer; interval: 60; onTriggered: root.applyBrightness() }
     function nudgeBrightness(d) { setBrightness(brightness + d); }
 
     Process {
@@ -121,7 +137,7 @@ Singleton {
             const first = root.rawBrightness === 0;
             if (v === root.rawBrightness) return;
             root.rawBrightness = v;
-            if (!first) root.changed("brightness");
+            if (!first) root.notify("brightness");
         }
     }
 
@@ -143,6 +159,7 @@ Singleton {
         function mute(): void { root.toggleMute(); }
         function brightnessUp(): void { root.nudgeBrightness(0.05); }
         function brightnessDown(): void { root.nudgeBrightness(-0.05); }
+        function togglePanel(): void { root.panelOpen = !root.panelOpen; }
         function status(): string {
             return JSON.stringify({
                 battery: root.battery, status: root.batteryStatus, onAc: root.onAc, minutesLeft: root.minutesLeft,

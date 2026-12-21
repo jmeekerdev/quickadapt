@@ -3,9 +3,9 @@ import "../services"
 import "../widgets"
 
 // Wi-Fi, volume, brightness and battery in one pill. Each item shows its
-// value when hovered; scrolling adjusts volume / brightness, clicking the
-// speaker mutes. It adapts too: while watching video the volume stays
-// expanded, and on battery the charge level is always shown.
+// value when hovered; scrolling adjusts volume / brightness. Click opens quick
+// settings; middle-click the speaker to mute. It adapts too: while watching
+// video the volume stays expanded, and on battery the charge is always shown.
 Rectangle {
     id: pill
     property var accent
@@ -15,7 +15,7 @@ Rectangle {
     radius: 14
     color: Qt.rgba(1, 1, 1, 0.04)
     border.width: 1
-    border.color: Theme.hairline
+    border.color: Sys.panelOpen ? Theme.alpha(accent.a1, 0.5) : Theme.hairline
 
     function pct(v) { return Math.round(v * 100) + "%"; }
 
@@ -45,7 +45,7 @@ Rectangle {
             label: Sys.muted ? "Muted" : pill.pct(Sys.volume)
             pinned: Activity.kind === "video"
             labelColor: pinned ? pill.accent.a1 : Theme.fg
-            onClicked: Sys.toggleMute()
+            onMiddleClicked: Sys.toggleMute()
             onScrolled: d => Sys.nudgeVolume(d * 0.05)
         }
 
@@ -95,7 +95,7 @@ Rectangle {
         property color labelColor: Theme.fg
         property bool pinned: false
         readonly property bool expanded: pinned || area.containsMouse
-        signal clicked()
+        signal middleClicked()
         signal scrolled(int delta)
 
         implicitHeight: 28
@@ -134,7 +134,8 @@ Rectangle {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: item.clicked()
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+            onClicked: m => m.button === Qt.MiddleButton ? item.middleClicked() : (Sys.panelOpen = !Sys.panelOpen)
             onWheel: w => item.scrolled(w.angleDelta.y > 0 ? 1 : w.angleDelta.y < 0 ? -1 : 0)
         }
     }

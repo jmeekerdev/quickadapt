@@ -33,6 +33,20 @@ Item {
             text: Activity.detail.replace(/ [-–—] YouTube$/, "")
             color: Theme.fg
             font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
+
+            // Playback position, when the browser exposes it over MPRIS.
+            Rectangle {
+                visible: Media.fromBrowser && Media.progress >= 0
+                anchors { left: parent.left; right: parent.right; top: parent.bottom; topMargin: 3 }
+                height: 2; radius: 1
+                color: Qt.rgba(1, 1, 1, 0.08)
+                Rectangle {
+                    height: parent.height; radius: 1
+                    width: parent.width * Math.max(0, Media.progress)
+                    color: accent.a1
+                    Behavior on width { NumberAnimation { duration: 900 } }
+                }
+            }
         }
         Text {
             visible: site !== ""

@@ -80,6 +80,52 @@ shows one chip per session; click a chip to jump to that session's window. When 
 session you're not looking at needs you, or finishes, a popup appears. These
 popups ignore activity holding; only DND silences them. The hook strips prompts and tool
 payloads, never blocks Claude, and is a no-op when the daemon isn't running.
+The chip for the session you're looking at is hidden; the centre of the bar
+already shows it.
+
+## System, media, quick settings
+
+Click the status pill (Wi-Fi, volume, brightness, battery) for quick settings:
+toggles, sliders, Wi-Fi networks, and media controls. Volume and brightness
+changes from any source show an OSD. Any MPRIS player shows a now-playing chip.
+
+    qs -p shell ipc call sys volumeUp|volumeDown|mute|brightnessUp|brightnessDown|togglePanel|status
+
+## Key bindings
+
+`niri/quickadapt.kdl` holds the niri bindings for quickAdapt: launcher (`Mod+D`),
+quick settings (`Mod+S`), notifications (`Mod+N`, `Mod+Shift+N` for Do Not
+Disturb), lock, and the volume, brightness and media keys. Link it into niri
+and include it:
+
+    ln -s ~/devel/quickAdapt/niri/quickadapt.kdl ~/.config/niri/quickadapt.kdl
+    echo 'include "quickadapt.kdl"' >> ~/.config/niri/config.kdl
+
+They call `bin/qa <target> <function>`, a small wrapper around `qs ipc call` for
+the running shell; run `bin/qa` alone to list every target and function.
+
+## Launcher
+
+Click the activity badge, or press `Mod+D` (see Key bindings). Apps are ranked by how often and how recently you use them
+(`~/.local/state/quickadapt/launcher.json`). Above them are actions for what
+you're doing: jump to a Claude session that needs you, a terminal or a new
+Claude session in the focused session's project, media controls. System
+actions (lock, suspend, Do Not Disturb, keep awake, quick settings) appear when
+searched for. `ipc call launcher search <text>` opens it pre-filled.
+
+## Idle and lock screen
+
+When idle (and no inhibitor applies), the screen dims at 4 min, locks at 5 min,
+and the monitors switch off 30 s after locking. Inhibitors: the "Awake" toggle,
+playing video, or any app's own idle inhibitor. The lock uses the system
+`swaylock` PAM service (`security.pam.services.swaylock`). The shell holds a
+logind delay inhibitor, so the screen locks before the machine sleeps.
+
+Lock with `loginctl lock-session` (e.g. bind it in niri in place of swaylock) or
+`qs -p shell ipc call lock lock`. `qs -p shell ipc call lock preview` shows the
+lock screen for 10 s without locking. If the shell ever fails while locked, it
+re-locks when systemd restarts it. As a last resort, from a TTY:
+`loginctl unlock-sessions`.
 
 ## Protocol (newline-delimited JSON over `$XDG_RUNTIME_DIR/quickadapt/`)
 

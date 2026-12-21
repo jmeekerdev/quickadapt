@@ -1,0 +1,9 @@
+#!/bin/sh
+# Call into the running quickAdapt shell: qa <target> <function> [args...]
+#   qa launcher toggle | qa sys volumeUp | qa lock lock | qa media playPause
+# `qa` with no arguments lists every target and function.
+root=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+qs="$root/.dev/quickshell/bin/qs"
+[ -x "$qs" ] || qs=qs
+[ $# -eq 0 ] && exec "$qs" -p "$root/shell" ipc show
+exec "$qs" -p "$root/shell" ipc call "$@"

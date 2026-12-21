@@ -156,6 +156,7 @@ PanelWindow {
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 8
             ClaudeSessions {}
+            MediaChip { accent: acc }
             SystemStatus { accent: acc }
             NotifButton { accent: acc }
             Rectangle { width: 1; height: 16; color: Theme.hairline; anchors.verticalCenter: parent.verticalCenter }

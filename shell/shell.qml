@@ -6,6 +6,9 @@ import QtQuick
 import "bar"
 import "notifications"
 import "osd"
+import "lock"
+import "quicksettings"
+import "launcher"
 
 ShellRoot {
     Variants {
@@ -15,4 +18,7 @@ ShellRoot {
     Popups {}
     NotificationCenter {}
     Osd {}
+    Lock {}
+    QuickSettings {}
+    LauncherWindow {}
 }

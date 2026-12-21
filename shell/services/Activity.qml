@@ -32,15 +32,25 @@ Singleton {
         send(Object.assign({ type: "browser-command", command: command }, extra || {}));
     }
 
-    function handle(line) {
-        let msg;
-        try { msg = JSON.parse(line); } catch (e) { return; }
-        if (msg.type !== "state") return;
+    // Opening a shell panel (notifications, quick settings, launcher) takes keyboard
+    // focus, so niri reports nothing focused. Hold the focus-derived state while
+    // one is open, and catch up when it closes.
+    readonly property bool frozen: Notifs.centerOpen || Sys.panelOpen || Launcher.open
+    property var pending: null
+    onFrozenChanged: if (!frozen && pending) { applyFocus(pending); pending = null; }
+    function applyFocus(msg) {
         root.kind = msg.activity.kind;
         root.label = msg.activity.label;
         root.detail = msg.activity.detail || "";
         root.focused = msg.focused;
         root.browser = msg.browser;
+    }
+
+    function handle(line) {
+        let msg;
+        try { msg = JSON.parse(line); } catch (e) { return; }
+        if (msg.type !== "state") return;
+        if (frozen) pending = msg; else applyFocus(msg);
         root.workspaces = msg.workspaces;
         root.claude = msg.claude || [];
     }

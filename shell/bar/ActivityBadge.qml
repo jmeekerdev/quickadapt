@@ -3,6 +3,7 @@ import "../services"
 import "../widgets"
 
 // Gradient pill naming the current activity; its icon pops on every change.
+// Click it to open the launcher.
 Rectangle {
     id: badge
     property var accent
@@ -51,5 +52,11 @@ Rectangle {
             color: "#14141a"
             font { family: Theme.font; pixelSize: 12; weight: Font.Bold; letterSpacing: 0.2 }
         }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: Launcher.toggle()
     }
 }

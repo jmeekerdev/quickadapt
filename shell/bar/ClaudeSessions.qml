@@ -2,11 +2,12 @@ import QtQuick
 import "../services"
 import "../widgets"
 
-// One chip per Claude Code session. Working = spinning spark, waiting = red
+// One chip per Claude Code session you aren't looking at (the focused one is
+// already the centre of the bar). Working = spinning spark, waiting = red
 // pulsing chip, idle = dim. Click to jump to the session's window.
 Row {
     spacing: 5
-    visible: Activity.claude.length > 0
+    visible: Activity.claude.some(s => !Activity.focused || s.window_id !== Activity.focused.id)
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
     Repeater {
@@ -19,6 +20,7 @@ Row {
             readonly property bool focusedHere: Activity.focused !== null
                                                 && modelData.window_id === Activity.focused.id
             readonly property color tint: waiting ? Theme.danger : Theme.accent("claude")
+            visible: !focusedHere
 
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: row.implicitWidth + 16

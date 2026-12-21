@@ -1,0 +1,38 @@
+// quickAdapt key bindings for niri.
+//
+// Include from ~/.config/niri/config.kdl (niri 25.11+):
+//     include "quickadapt.kdl"
+// with this file linked or copied to ~/.config/niri/quickadapt.kdl. Binds
+// here are merged with the ones in config.kdl; don't bind the same key in both.
+//
+// `bin/qa <target> <function>` calls into the running shell; `bin/qa` alone
+// lists everything it can do. Paths assume the repo lives in ~/devel/quickAdapt.
+
+binds {
+    // ── Shell ───────────────────────────────────────────────────────
+    Mod+D hotkey-overlay-title="Launcher (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "launcher" "toggle"; }
+    Mod+S hotkey-overlay-title="Quick settings (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "sys" "togglePanel"; }
+    Mod+N hotkey-overlay-title="Notifications (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "notifs" "toggleCenter"; }
+    Mod+Shift+N hotkey-overlay-title="Do Not Disturb (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "notifs" "toggleDnd"; }
+
+    // Lock through logind, so anything else asking logind to lock works too.
+    Super+Escape hotkey-overlay-title="Lock the Screen (quickAdapt)" { spawn "loginctl" "lock-session"; }
+
+    // ── Volume and brightness ───────────────────────────────────────
+    // These call wpctl / brightnessctl directly so they keep working even if
+    // the shell is restarting; the shell's OSD picks up the change either way.
+    // "-l 1.0" limits the volume to 100%.
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"; }
+    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+10%"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "10%-"; }
+
+    // ── Media (any MPRIS player, via the shell) ─────────────────────
+    XF86AudioPlay allow-when-locked=true { spawn "~/devel/quickAdapt/bin/qa" "media" "playPause"; }
+    XF86AudioStop allow-when-locked=true { spawn "~/devel/quickAdapt/bin/qa" "media" "stop"; }
+    XF86AudioPrev allow-when-locked=true { spawn "~/devel/quickAdapt/bin/qa" "media" "previous"; }
+    XF86AudioNext allow-when-locked=true { spawn "~/devel/quickAdapt/bin/qa" "media" "next"; }
+}
