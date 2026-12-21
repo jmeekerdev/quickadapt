@@ -108,6 +108,18 @@ an OSD. The launcher offers "Mute microphone" during a call.
 
     qs -p shell ipc call privacy toggleMic|forceMeeting|status
 
+## System tray
+
+Apps that use a StatusNotifierItem tray icon (nm-applet `--indicator`,
+Discord, Steam, Syncthing and others) appear in a pill in the bar. Left click
+activates the app, right click opens its menu, middle click runs its secondary
+action, and scrolling is passed to the app. Menus are drawn in the shell's
+style, and submenus open in place with a back row. Passive icons are hidden,
+and an icon that needs attention shows a pulsing dot.
+
+    qs -p shell ipc call tray list|close
+    qs -p shell ipc call tray menu <id>
+
 ## Key bindings
 
 `niri/quickadapt.kdl` holds the niri bindings for quickAdapt: launcher (`Mod+D`),

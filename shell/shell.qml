@@ -9,6 +9,7 @@ import "osd"
 import "lock"
 import "quicksettings"
 import "launcher"
+import "tray"
 
 ShellRoot {
     Variants {
@@ -21,4 +22,5 @@ ShellRoot {
     Lock {}
     QuickSettings {}
     LauncherWindow {}
+    TrayMenu {}
 }

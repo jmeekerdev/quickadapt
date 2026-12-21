@@ -159,6 +159,7 @@ PanelWindow {
             spacing: 8
             PrivacyIndicator {}
             ClaudeSessions {}
+            TrayIcons { accent: acc; screen: bar.screen }
             MediaChip { accent: acc }
             SystemStatus { accent: acc }
             NotifButton { accent: acc }

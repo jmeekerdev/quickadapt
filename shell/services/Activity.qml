@@ -35,7 +35,7 @@ Singleton {
     // Opening a shell panel (notifications, quick settings, launcher) takes keyboard
     // focus, so niri reports nothing focused. Hold the focus-derived state while
     // one is open, and catch up when it closes.
-    readonly property bool frozen: Notifs.centerOpen || Sys.panelOpen || Launcher.open
+    readonly property bool frozen: Notifs.centerOpen || Sys.panelOpen || Launcher.open || Tray.open
     property var pending: null
     onFrozenChanged: if (!frozen && pending) { applyFocus(pending); pending = null; }
     function applyFocus(msg) {
