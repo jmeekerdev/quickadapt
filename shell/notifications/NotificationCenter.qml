@@ -110,10 +110,8 @@ PanelWindow {
                 Layout.fillHeight: true
                 clip: true
                 spacing: 10
-                model: Notifs.history.slice().reverse()
-                delegate: NotificationCard {
-                    required property var modelData
-                    notif: modelData
+                model: Notifs.groups
+                delegate: NotificationGroup {
                     width: ListView.view.width
                 }
                 add: Transition {

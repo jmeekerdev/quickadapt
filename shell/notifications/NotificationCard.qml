@@ -12,6 +12,7 @@ Glass {
     id: card
     required property var notif
     property bool popup: false
+    property int more: 0          // earlier popups from the same app this one replaced
     signal timedOut()
 
     readonly property bool critical: notif.urgency === NotificationUrgency.Critical
@@ -80,6 +81,19 @@ Glass {
                     text: card.notif.appName || "Notification"
                     color: card.critical ? Theme.danger : Theme.muted
                     font { family: Theme.font; pixelSize: 10; weight: Font.Bold; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
+                }
+                Rectangle {
+                    visible: card.more > 0
+                    implicitWidth: moreText.implicitWidth + 10; implicitHeight: 16
+                    radius: 8
+                    color: Theme.alpha(card.tint, 0.18)
+                    Text {
+                        id: moreText
+                        anchors.centerIn: parent
+                        text: "+" + card.more
+                        color: card.tint
+                        font { family: Theme.font; pixelSize: 9; weight: Font.Black }
+                    }
                 }
                 Text {
                     text: Qt.formatTime(Notifs.timeOf(card.notif), "HH:mm")

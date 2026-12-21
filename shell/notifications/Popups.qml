@@ -47,6 +47,7 @@ PanelWindow {
                     NotificationCard {
                         notif: modelData.notif
                         popup: true
+                        more: modelData.more || 0
                         onTimedOut: Notifs.hidePopup(modelData.key)
                     }
                 }
@@ -55,6 +56,7 @@ PanelWindow {
                     SummaryCard {
                         count: modelData.summary
                         during: modelData.during
+                        apps: modelData.apps || ""
                         onTimedOut: Notifs.hidePopup(modelData.key)
                     }
                 }

@@ -32,6 +32,52 @@ Singleton {
 
     function timeOf(n) { return arrived[n.id] || new Date(); }
 
+    // ── Grouping by app ─────────────────────────────────────────────
+    function appKey(n) { return (n.desktopEntry || n.appName || "notification").toLowerCase(); }
+    // { key, app, items } with items newest first; groups ordered by their newest item.
+    readonly property var groups: {
+        const map = {}, order = [];
+        for (const n of history.slice().reverse()) {
+            const k = appKey(n);
+            if (!map[k]) order.push(map[k] = { key: k, app: n.appName || "Notification", items: [] });
+            map[k].items.push(n);
+        }
+        return order;
+    }
+    property var expanded: ({})     // group key -> true while expanded
+    function toggleGroup(k) {
+        const e = Object.assign({}, expanded);
+        if (e[k]) delete e[k]; else e[k] = true;
+        expanded = e;
+    }
+    function dismissGroup(g) { for (const n of g.items.slice()) n.dismiss(); }
+
+    // A new popup from an app that already has one showing takes its place and
+    // counts the ones before it, so a chatty app uses one slot, not the stack.
+    function isCritical(n) { return n.urgency === NotificationUrgency.Critical; }
+    function popNotif(n) {
+        const k = appKey(n);
+        const i = isCritical(n) ? -1
+                : popups.findIndex(p => p.notif && !isCritical(p.notif) && appKey(p.notif) === k);
+        if (i < 0) { addPopup({ notif: n }); return; }
+        const list = popups.slice();
+        list[i] = { key: nextKey++, notif: n, more: (popups[i].more || 0) + 1 };
+        popups = list;
+    }
+    // "Slack 4 · Mail 2 · +3 more"
+    function breakdown(list) {
+        const counts = {}, names = [];
+        for (const n of list) {
+            const a = n.appName || "Other";
+            if (!(a in counts)) { counts[a] = 0; names.push(a); }
+            counts[a]++;
+        }
+        names.sort((a, b) => counts[b] - counts[a]);
+        const shown = names.slice(0, 3).map(a => `${a} ${counts[a]}`);
+        if (names.length > 3) shown.push(`+${names.length - 3} more`);
+        return shown.join("  ·  ");
+    }
+
     function addPopup(entry) {
         entry.key = nextKey++;
         popups = popups.concat([entry]);
@@ -74,8 +120,8 @@ Singleton {
         if (held.length === 0) return;
         const recent = held.slice(-replayMax);
         const rest = held.length - recent.length;
-        if (rest > 0) addPopup({ summary: rest, during: heldDuring });
-        for (const n of recent) addPopup({ notif: n });
+        if (rest > 0) addPopup({ summary: rest, during: heldDuring, apps: breakdown(held) });
+        for (const n of recent) popNotif(n);
         held = [];
     }
 
@@ -112,6 +158,7 @@ Singleton {
         function toggleCenter(): void { root.toggleCenter(); }
         function toggleDnd(): void { root.dnd = !root.dnd; }
         function clear(): void { root.clearAll(); }
+        function toggleGroup(key: string): void { root.toggleGroup(key); }
         function status(): string {
             return JSON.stringify({ holding: root.holding, dnd: root.dnd, count: root.count,
                                     held: root.held.length, popups: root.popups.length });
@@ -131,8 +178,8 @@ Singleton {
             root.arrived[n.id] = new Date();
             n.closed.connect(() => root.forget(n));
             if (root.centerOpen) return;
-            if (n.urgency === NotificationUrgency.Critical || !root.holding)
-                root.addPopup({ notif: n });
+            if (root.isCritical(n) || !root.holding)
+                root.popNotif(n);
             else
                 root.held = root.held.concat([n]);
         }

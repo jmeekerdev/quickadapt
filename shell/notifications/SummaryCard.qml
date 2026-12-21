@@ -8,13 +8,14 @@ Glass {
     id: card
     property int count
     property string during
+    property string apps: ""      // per-app breakdown, e.g. "Slack 4  ·  Mail 2"
     signal timedOut()
 
     tint: Theme.accent(Activity.kind)
     glow: 0.25
     wash: 0.12
     implicitWidth: 380
-    implicitHeight: 52
+    implicitHeight: apps ? 66 : 52
     transform: SlideIn { target: card }
 
     HoverHandler { id: hover }
@@ -35,12 +36,24 @@ Glass {
                 font { family: Theme.font; pixelSize: 11; weight: Font.Black }
             }
         }
-        Text {
+        ColumnLayout {
             Layout.fillWidth: true
-            elide: Text.ElideRight
-            text: `held while you were in ${card.during}`
-            color: Theme.fg
-            font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+            spacing: 1
+            Text {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                text: `held while you were in ${card.during}`
+                color: Theme.fg
+                font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
+            }
+            Text {
+                Layout.fillWidth: true
+                visible: card.apps !== ""
+                elide: Text.ElideRight
+                text: card.apps
+                color: Theme.muted
+                font { family: Theme.font; pixelSize: 11 }
+            }
         }
         Icon { name: "arrow_forward"; size: 16; color: Theme.muted }
     }

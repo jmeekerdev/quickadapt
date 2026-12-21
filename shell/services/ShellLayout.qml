@@ -6,7 +6,7 @@ pragma Singleton
 //     "video":  { "bar": "full", "dock": null } }
 //
 //   bar:  "full" | "autohide"
-//   dock: null | { edge: "left"|"right", panel: "claude"|"dev"|"inbox"|"media",
+//   dock: null | { edge: "left"|"right", panel: "claude"|"dev"|"inbox"|"media"|"meeting"|"browse",
 //                  rest: "peek" (thin strip, reserves nothing) | "rail" (icon column, reserves its width) }
 import Quickshell
 import Quickshell.Io
@@ -21,7 +21,9 @@ Singleton {
         terminal: { bar: "full", dock: { edge: "right", panel: "dev", rest: "peek" } },
         email:    { bar: "full", dock: { edge: "left", panel: "inbox", rest: "peek" } },
         chat:     { bar: "full", dock: { edge: "left", panel: "inbox", rest: "peek" } },
-        video:    { bar: "autohide", dock: { edge: "right", panel: "media", rest: "peek" } }
+        video:    { bar: "autohide", dock: { edge: "right", panel: "media", rest: "peek" } },
+        meeting:  { bar: "full", dock: { edge: "right", panel: "meeting", rest: "rail" } },
+        browsing: { bar: "full", dock: { edge: "left", panel: "browse", rest: "peek" } }
     })
     readonly property var plain: ({ bar: "full", dock: null })
     property var overrides: ({})

@@ -25,7 +25,8 @@ PanelWindow {
     readonly property bool rail: cfg.rest === "rail"
     readonly property string panel: cfg.panel
 
-    readonly property var tints: ({ claude: "claude", dev: "coding", inbox: "email", media: "video" })
+    readonly property var tints: ({ claude: "claude", dev: "coding", inbox: "email", media: "video",
+                                    meeting: "meeting", browse: "browsing" })
     readonly property color tint: Theme.accent(tints[panel] || "generic")
     readonly property color tint2: Theme.accent2(tints[panel] || "generic")
     readonly property bool claudeWaiting: Activity.claude.some(s => s.state === "waiting")

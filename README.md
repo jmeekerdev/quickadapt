@@ -126,6 +126,24 @@ changes from any source show an OSD. Any MPRIS player shows a now-playing chip.
 
     qs -p shell ipc call sys volumeUp|volumeDown|mute|brightnessUp|brightnessDown|togglePanel|status
 
+## Notifications
+
+The shell is the notification server. Popups appear under the right end of the
+bar, except while you watch video, work in Claude Code, are in a call or have
+Do Not Disturb on: then they wait quietly in the history, and when that ends
+the last three pop up with a card summing up the rest by app ("Slack 4 ·
+Mail 2"). Critical notifications always pop up.
+
+Notifications are grouped by app. A new popup from an app that already has one
+on screen takes its place with a "+N" badge instead of adding to the stack. In
+the notification centre (`Mod+N`) and the inbox dock, an app with several
+notifications shows a header with a count and the newest card with the rest
+stacked beneath; click the stack or the chevron to fan them out, or the header
+✕ to dismiss the whole group.
+
+    qs -p shell ipc call notifs toggleCenter|toggleDnd|clear|status
+    qs -p shell ipc call notifs toggleGroup <app>
+
 ## Privacy indicators and calls
 
 While an app records the microphone, uses the camera or captures the screen, a
@@ -205,6 +223,8 @@ one edge of the screen, and video tucks the bar away:
 | coding, terminal | full | right peek: CPU and memory graphs, temperature, Claude sessions |
 | email, chat | full | left peek: date, month calendar, recent notifications |
 | video | auto-hide | right peek: now playing, seek, transport, volume |
+| call (the call window focused) | full | right rail: call timer, big mute button, mic and output volume, what's being captured, held notifications |
+| browsing | full | left peek: the current tab (copy its link, or as Markdown) and recent clipboard entries |
 | anything else | full | none |
 
 A **peek** is a thin glowing strip inside niri's window gap, so it covers
@@ -230,7 +250,8 @@ replaces that activity's defaults:
       "browsing": { "dock": { "edge": "right", "panel": "media", "rest": "peek" } }
     }
 
-`bar` is `full` or `autohide`; `panel` is `claude`, `dev`, `inbox` or `media`;
+`bar` is `full` or `autohide`; `panel` is `claude`, `dev`, `inbox`, `media`,
+`meeting` or `browse`; the call layout's key is `meeting`;
 `rest` is `peek` or `rail`. `qa layout preview <activity>` shows an activity's
 layout without switching to it (`qa layout preview ""` to stop), and
 `qa layout get` prints the current one.
