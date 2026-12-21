@@ -10,6 +10,7 @@ import "lock"
 import "quicksettings"
 import "launcher"
 import "tray"
+import "services"
 
 ShellRoot {
     Variants {
@@ -23,4 +24,7 @@ ShellRoot {
     QuickSettings {}
     LauncherWindow {}
     TrayMenu {}
+
+    // Services that must run from startup rather than on first use.
+    Component.onCompleted: ClipHistory.paused
 }

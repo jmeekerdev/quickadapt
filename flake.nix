@@ -54,7 +54,8 @@
           </fontconfig>
         '';
 
-        # Quickshell wrapped with the bundled fonts and the Papirus icon theme.
+        # Quickshell wrapped with the bundled fonts, the Papirus icon theme, and
+        # the tools the shell runs itself (wl-clipboard for clipboard history).
         quickshell = pkgs.symlinkJoin {
           name = "quickshell-quickadapt";
           paths = [ pkgs.quickshell ];
@@ -62,7 +63,8 @@
           postBuild = ''
             for b in $out/bin/*; do
               wrapProgram "$b" --set-default FONTCONFIG_FILE ${fontsConf} \
-                --suffix XDG_DATA_DIRS : ${pkgs.papirus-icon-theme}/share
+                --suffix XDG_DATA_DIRS : ${pkgs.papirus-icon-theme}/share \
+                --suffix PATH : ${pkgs.lib.makeBinPath [ pkgs.wl-clipboard pkgs.coreutils pkgs.gnugrep ]}
             done
           '';
         };

@@ -10,7 +10,11 @@ Singleton {
 
     property bool open: false
     property string initialQuery: ""    // pre-filled search on open (IPC)
+    // "apps" (apps and actions) or "clip" (clipboard history).
+    property string mode: "apps"
     function toggle() { open = !open; }
+    function openClipboard() { mode = "clip"; open = true; }
+    onOpenChanged: if (!open) mode = "apps"
 
     // ── Usage counts (persisted) ────────────────────────────────────
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/quickadapt"
@@ -53,6 +57,7 @@ Singleton {
 
     // Results: { key, kind: "app"|"action", title, subtitle, icon (theme), glyph (material), tint, run() }
     function results(query) {
+        if (mode === "clip") return clipResults(query);
         const q = query.trim().toLowerCase();
         const out = [];
         const actions = suggestions();
@@ -84,9 +89,31 @@ Singleton {
 
     function run(item) {
         if (!item) return;
-        bump(item.key);
+        if (item.stay) { item.run(); return; }   // e.g. switching mode: stay open
+        if (item.kind !== "clip") bump(item.key);
         open = false;
         item.run();
+    }
+
+    // ── Clipboard history ───────────────────────────────────────────
+    // Every word of the query must appear; pinned entries first, then newest.
+    function clipResults(query) {
+        const words = query.trim().toLowerCase().split(/\s+/).filter(w => w);
+        const out = [];
+        for (const e of ClipHistory.entries)
+            if (words.every(w => e.text.toLowerCase().includes(w))) out.push(clipItem(e));
+        out.sort((a, b) => (b.entry.pinned - a.entry.pinned) || (b.entry.t - a.entry.t));
+        return out.slice(0, 10);
+    }
+    function clipItem(e) {
+        const first = e.kind === "text" ? (e.text.split("\n").find(l => l.trim()) || "").trim() : e.text;
+        const size = e.kind === "image" ? (e.mime || "").replace("image/", "").toUpperCase()
+                   : e.lines > 1 ? `${e.lines} lines` : `${e.bytes} characters`;
+        return { key: "clip:" + e.id, kind: "clip", entry: e,
+                 glyph: e.kind === "image" ? "image" : e.lines > 1 ? "notes" : "content_paste",
+                 image: e.kind === "image" ? "file://" + ClipHistory.path(e) : "",
+                 title: first, subtitle: `${size} · ${ClipHistory.ago(e.t)}`,
+                 run: () => ClipHistory.copy(e) };
     }
 
     // ── Activity-aware actions ──────────────────────────────────────
@@ -135,6 +162,13 @@ Singleton {
         }
         // Always available, but only shown when searched for.
         const sys = [
+            { key: "clip", glyph: "content_paste", title: "Clipboard history", stay: true,
+              match: "clipboard history paste copy", run: () => { root.mode = "clip"; } },
+            { key: "clip-pause", glyph: ClipHistory.paused ? "play_arrow" : "pause",
+              title: ClipHistory.paused ? "Resume clipboard history" : "Pause clipboard history",
+              match: "clipboard history private", run: () => { ClipHistory.paused = !ClipHistory.paused; } },
+            { key: "clip-clear", glyph: "delete_sweep", title: "Clear clipboard history",
+              match: "clipboard history forget", run: () => ClipHistory.clear() },
             { key: "lock", glyph: "lock", title: "Lock screen", match: "lock", run: () => Session.lock() },
             { key: "suspend", glyph: "bedtime", title: "Suspend", match: "sleep suspend",
               run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
@@ -156,5 +190,6 @@ Singleton {
         function toggle(): void { root.toggle(); }
         function open(): void { root.open = true; }
         function search(q: string): void { root.initialQuery = q; root.open = true; }
+        function clipboard(): void { root.openClipboard(); }
     }
 }

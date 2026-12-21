@@ -158,8 +158,9 @@ and an icon that needs attention shows a pulsing dot.
 ## Key bindings
 
 `niri/quickadapt.kdl` holds the niri bindings for quickAdapt: launcher (`Mod+D`),
-quick settings (`Mod+S`), notifications (`Mod+N`, `Mod+Shift+N` for Do Not
-Disturb), lock, and the volume, brightness and media keys. Link it into niri
+clipboard history (`Mod+Ctrl+V`), quick settings (`Mod+S`), notifications
+(`Mod+N`, `Mod+Shift+N` for Do Not Disturb), lock, and the volume, brightness
+and media keys. Link it into niri
 and include it:
 
     ln -s ~/devel/quickAdapt/niri/quickadapt.kdl ~/.config/niri/quickadapt.kdl
@@ -176,6 +177,22 @@ you're doing: jump to a Claude session that needs you, a terminal or a new
 Claude session in the focused session's project, media controls. System
 actions (lock, suspend, Do Not Disturb, keep awake, quick settings) appear when
 searched for. `ipc call launcher search <text>` opens it pre-filled.
+
+### Clipboard history
+
+`Mod+Ctrl+V` (or `qa clipboard open`, or searching "clipboard" in the launcher)
+opens the launcher on clipboard history. Type to filter (every word must
+match), `Enter` copies the entry back, `Ctrl+P` pins it (pinned entries stay
+on top and are never pruned), `Shift+Delete` forgets it, and `Backspace` on an
+empty search goes back to apps.
+
+The shell runs `wl-paste --watch` (wl-clipboard comes with the packaged
+Quickshell) and keeps text and images (PNG, JPEG, WebP, GIF) in
+`~/.local/state/quickadapt/clipboard/`, the newest 150 plus anything pinned.
+Copies that a password manager marks as secret are never stored. Pause
+recording with the launcher's "Pause clipboard history" action or
+`qa clipboard pause` / `resume`; `qa clipboard clear` forgets everything but
+pinned entries.
 
 ## Idle and lock screen
 

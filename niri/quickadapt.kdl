@@ -11,6 +11,7 @@
 binds {
     // ── Shell ───────────────────────────────────────────────────────
     Mod+D hotkey-overlay-title="Launcher (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "launcher" "toggle"; }
+    Mod+Ctrl+V hotkey-overlay-title="Clipboard history (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "clipboard" "open"; }
     Mod+S hotkey-overlay-title="Quick settings (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "sys" "togglePanel"; }
     Mod+N hotkey-overlay-title="Notifications (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "notifs" "toggleCenter"; }
     Mod+Shift+N hotkey-overlay-title="Do Not Disturb (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "notifs" "toggleDnd"; }

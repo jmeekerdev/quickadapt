@@ -47,6 +47,23 @@ PanelWindow {
         target: DesktopEntries.applications
         function onValuesChanged() { if (Launcher.open) win.refresh(); }
     }
+    // Switching to clipboard history starts a fresh search; keep the list
+    // live while it's showing (removals, pins, new copies).
+    Connections {
+        target: Launcher
+        function onModeChanged() { if (!Launcher.open) return; search.text = ""; win.refresh(); }
+    }
+    Connections {
+        target: ClipHistory
+        function onEntriesChanged() {
+            if (!Launcher.open || Launcher.mode !== "clip") return;
+            const c = win.current;
+            win.refresh();
+            win.current = Math.min(c, Math.max(0, win.items.length - 1));
+        }
+    }
+    readonly property bool clipMode: Launcher.mode === "clip"
+    readonly property var selected: items[current] || null
 
     // Dim the desktop a touch; click outside to close.
     Rectangle {
@@ -91,7 +108,7 @@ PanelWindow {
                         GradientStop { position: 0; color: acc.a1 }
                         GradientStop { position: 1; color: acc.a2 }
                     }
-                    Icon { anchors.centerIn: parent; name: "search"; fill: 1; size: 20; weight: 600; color: "#14141a" }
+                    Icon { anchors.centerIn: parent; name: win.clipMode ? "content_paste" : "search"; fill: 1; size: 20; weight: 600; color: "#14141a" }
                 }
                 TextInput {
                     id: search
@@ -103,7 +120,8 @@ PanelWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: search.text === ""
-                        text: Activity.kind === "idle" ? "Search apps and actions" : `Search · ${Activity.label}`
+                        text: win.clipMode ? (ClipHistory.paused ? "Clipboard history · paused" : "Search clipboard history")
+                            : Activity.kind === "idle" ? "Search apps and actions" : `Search · ${Activity.label}`
                         color: Theme.muted
                         font: search.font
                     }
@@ -114,11 +132,24 @@ PanelWindow {
                     Keys.onUpPressed: win.current = Math.max(0, win.current - 1)
                     Keys.onTabPressed: win.current = (win.current + 1) % Math.max(1, win.items.length)
                     Keys.onBacktabPressed: win.current = (win.current - 1 + win.items.length) % Math.max(1, win.items.length)
+                    // Clipboard mode: Backspace on an empty search goes back to apps;
+                    // Shift+Delete forgets the selected entry, Ctrl+P pins it.
+                    Keys.onPressed: (ev) => {
+                        if (!win.clipMode) return;
+                        const e = win.selected && win.selected.entry;
+                        if (ev.key === Qt.Key_Backspace && search.text === "") {
+                            Launcher.mode = "apps"; ev.accepted = true;
+                        } else if (e && ev.key === Qt.Key_Delete && (ev.modifiers & Qt.ShiftModifier)) {
+                            ClipHistory.remove(e.id); ev.accepted = true;
+                        } else if (e && ev.key === Qt.Key_P && (ev.modifiers & Qt.ControlModifier)) {
+                            ClipHistory.togglePin(e.id); ev.accepted = true;
+                        }
+                    }
                 }
                 Text {
                     id: hint
                     anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                    text: "esc"
+                    text: win.clipMode ? "⇧del forget · ^p pin · esc" : "esc"
                     color: Theme.alpha(Theme.fg, 0.3)
                     font { family: Theme.font; pixelSize: 11; weight: Font.DemiBold; letterSpacing: 1 }
                 }
@@ -168,7 +199,24 @@ PanelWindow {
                             Item {
                                 id: ico
                                 x: 8; anchors.verticalCenter: parent.verticalCenter
-                                width: 36; height: 36
+                                width: row.modelData.image ? 60 : 36; height: 36
+                                // Copied image: a cropped thumbnail.
+                                Rectangle {
+                                    id: thumb
+                                    anchors.fill: parent
+                                    visible: !!row.modelData.image && shot.status === Image.Ready
+                                    radius: 8
+                                    color: Theme.alpha(row.tint, 0.12)
+                                    clip: true
+                                    Image {
+                                        id: shot
+                                        anchors.fill: parent
+                                        source: row.modelData.image || ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        sourceSize: Qt.size(180, 108)
+                                        asynchronous: true
+                                    }
+                                }
                                 IconImage {
                                     id: appIcon
                                     anchors.fill: parent
@@ -178,7 +226,7 @@ PanelWindow {
                                 }
                                 Rectangle {
                                     anchors.fill: parent
-                                    visible: !appIcon.visible
+                                    visible: !appIcon.visible && !thumb.visible
                                     radius: 11
                                     color: Theme.alpha(row.tint, row.isAction ? 0.20 : 0.12)
                                     Icon {
@@ -209,7 +257,8 @@ PanelWindow {
                             Text {
                                 id: tag
                                 anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-                                text: row.selected ? "↵" : row.isAction ? "ACTION" : ""
+                                text: row.selected ? "↵" : row.isAction ? "ACTION"
+                                    : row.modelData.entry && row.modelData.entry.pinned ? "PINNED" : ""
                                 color: row.selected ? Theme.fg : Theme.alpha(row.tint, 0.8)
                                 font { family: Theme.font; pixelSize: row.selected ? 15 : 9; weight: Font.Bold; letterSpacing: row.selected ? 0 : 1 }
                             }
@@ -227,12 +276,13 @@ PanelWindow {
             }
 
             Text {
-                visible: win.items.length === 0 && search.text !== ""
+                visible: win.items.length === 0 && (search.text !== "" || win.clipMode)
                 width: parent.width
                 height: 44
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
-                text: `Nothing matches “${search.text}”`
+                text: search.text !== "" ? `Nothing matches “${search.text}”`
+                    : ClipHistory.paused ? "Clipboard history is paused" : "Nothing copied yet"
                 color: Theme.muted
                 font { family: Theme.font; pixelSize: 13 }
             }
