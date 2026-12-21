@@ -159,8 +159,8 @@ and an icon that needs attention shows a pulsing dot.
 
 `niri/quickadapt.kdl` holds the niri bindings for quickAdapt: launcher (`Mod+D`),
 clipboard history (`Mod+Ctrl+V`), quick settings (`Mod+S`), notifications
-(`Mod+N`, `Mod+Shift+N` for Do Not Disturb), lock, and the volume, brightness
-and media keys. Link it into niri
+(`Mod+N`, `Mod+Shift+N` for Do Not Disturb), the side dock (`Mod+\`, see
+Layouts), lock, and the volume, brightness and media keys. Link it into niri
 and include it:
 
     ln -s ~/devel/quickAdapt/niri/quickadapt.kdl ~/.config/niri/quickadapt.kdl
@@ -193,6 +193,47 @@ Copies that a password manager marks as secret are never stored. Pause
 recording with the launcher's "Pause clipboard history" action or
 `qa clipboard pause` / `resume`; `qa clipboard clear` forgets everything but
 pinned entries.
+
+## Layouts
+
+The screen layout follows the activity too. Some activities put a side dock on
+one edge of the screen, and video tucks the bar away:
+
+| Activity | Bar | Dock |
+|---|---|---|
+| Claude | full | right rail: every session, the ones that need you first |
+| coding, terminal | full | right peek: CPU and memory graphs, temperature, Claude sessions |
+| email, chat | full | left peek: date, month calendar, recent notifications |
+| video | auto-hide | right peek: now playing, seek, transport, volume |
+| anything else | full | none |
+
+A **peek** is a thin glowing strip inside niri's window gap, so it covers
+nothing; it breathes while Claude works and pulses red when a session needs
+you. A **rail** is a slim column of live icons that reserves its width. Hover
+either to slide the full panel out over your windows. `Mod+\` (`qa layout
+toggle`) opens it from the keyboard, `Mod+Shift+\` (`qa layout pin`, or the
+pin in the panel) keeps it open and makes room for it, and `Mod+Ctrl+\`
+(`qa layout hide`) tucks the dock away until pressed again.
+
+An auto-hiding bar reserves no space and leaves a small accent lip at the top
+edge; touch the top edge to bring it back. It also comes back while Claude
+needs you or a shell panel is open.
+
+The layout waits about half a second after the activity changes, so a quick
+alt-tab doesn't reshuffle every window. To change it, write
+`~/.config/quickadapt/layouts.json`; it is re-read when saved, and each entry
+replaces that activity's defaults:
+
+    {
+      "coding": { "dock": { "edge": "left", "panel": "dev", "rest": "rail" } },
+      "video":  { "bar": "full", "dock": null },
+      "browsing": { "dock": { "edge": "right", "panel": "media", "rest": "peek" } }
+    }
+
+`bar` is `full` or `autohide`; `panel` is `claude`, `dev`, `inbox` or `media`;
+`rest` is `peek` or `rail`. `qa layout preview <activity>` shows an activity's
+layout without switching to it (`qa layout preview ""` to stop), and
+`qa layout get` prints the current one.
 
 ## Wallpaper
 

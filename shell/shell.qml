@@ -12,6 +12,7 @@ import "launcher"
 import "tray"
 import "services"
 import "desktop"
+import "dock"
 
 ShellRoot {
     // Wallpaper, and its darker copy for the overview backdrop.
@@ -26,6 +27,10 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         Bar {}
+    }
+    Variants {
+        model: Quickshell.screens
+        Dock {}
     }
     Popups {}
     NotificationCenter {}

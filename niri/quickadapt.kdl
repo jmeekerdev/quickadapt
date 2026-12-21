@@ -16,6 +16,12 @@ binds {
     Mod+N hotkey-overlay-title="Notifications (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "notifs" "toggleCenter"; }
     Mod+Shift+N hotkey-overlay-title="Do Not Disturb (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "notifs" "toggleDnd"; }
 
+    // Side dock for the current activity: open it, pin it open (and make
+    // room for it), or tuck it away until pressed again.
+    Mod+Backslash hotkey-overlay-title="Side dock (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "layout" "toggle"; }
+    Mod+Shift+Backslash hotkey-overlay-title="Pin side dock (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "layout" "pin"; }
+    Mod+Ctrl+Backslash hotkey-overlay-title="Hide side dock (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "layout" "hide"; }
+
     // Lock through logind, so anything else asking logind to lock works too.
     Super+Escape hotkey-overlay-title="Lock the Screen (quickAdapt)" { spawn "loginctl" "lock-session"; }
 

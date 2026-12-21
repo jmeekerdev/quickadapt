@@ -1,0 +1,84 @@
+pragma Singleton
+// Per-activity screen layout: how the bar behaves and which side dock (if any)
+// sits on a screen edge. Defaults below; override any activity in
+// ~/.config/quickadapt/layouts.json, e.g.
+//   { "coding": { "dock": { "edge": "left", "panel": "dev", "rest": "rail" } },
+//     "video":  { "bar": "full", "dock": null } }
+//
+//   bar:  "full" | "autohide"
+//   dock: null | { edge: "left"|"right", panel: "claude"|"dev"|"inbox"|"media",
+//                  rest: "peek" (thin strip, reserves nothing) | "rail" (icon column, reserves its width) }
+import Quickshell
+import Quickshell.Io
+import QtQuick
+
+Singleton {
+    id: root
+
+    readonly property var defaults: ({
+        claude:   { bar: "full", dock: { edge: "right", panel: "claude", rest: "rail" } },
+        coding:   { bar: "full", dock: { edge: "right", panel: "dev", rest: "peek" } },
+        terminal: { bar: "full", dock: { edge: "right", panel: "dev", rest: "peek" } },
+        email:    { bar: "full", dock: { edge: "left", panel: "inbox", rest: "peek" } },
+        chat:     { bar: "full", dock: { edge: "left", panel: "inbox", rest: "peek" } },
+        video:    { bar: "autohide", dock: { edge: "right", panel: "media", rest: "peek" } }
+    })
+    readonly property var plain: ({ bar: "full", dock: null })
+    property var overrides: ({})
+
+    function profileFor(kind) {
+        const base = Object.assign({}, plain, defaults[kind] || {});
+        const o = overrides[kind];
+        if (o && typeof o === "object") Object.assign(base, o);
+        return base;
+    }
+
+    // The activity the layout follows. Settles after a short delay so a quick
+    // alt-tab through other windows doesn't reshuffle every window on screen.
+    readonly property string liveKind: !Activity.online ? "idle"
+                                     : Privacy.callFocused ? "meeting" : Activity.kind
+    // `qa layout preview <kind>` forces a layout until `qa layout preview ""`.
+    property string previewKind: ""
+    property string kind: liveKind
+    onLiveKindChanged: settle.restart()
+    onPreviewKindChanged: kind = previewKind || liveKind
+    Timer {
+        id: settle
+        interval: 650
+        onTriggered: root.kind = root.previewKind || root.liveKind
+    }
+
+    readonly property var profile: profileFor(kind)
+    readonly property bool barAutohide: profile.bar === "autohide"
+    readonly property var dock: profile.dock || null
+
+    // Dock state, shared by every screen.
+    property bool pinned: false     // keep the panel open and reserve its width
+    property bool expanded: false   // opened from the keyboard (hover opens it too)
+    property bool hidden: false     // collapse rail/peek to nothing until toggled back
+    onKindChanged: expanded = false
+
+    FileView {
+        path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/quickadapt/layouts.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try { root.overrides = JSON.parse(text()) || {}; }
+            catch (e) { console.warn("layouts.json:", e); root.overrides = {}; }
+        }
+        onLoadFailed: root.overrides = {}
+    }
+
+    IpcHandler {
+        target: "layout"
+        function toggle(): void { root.hidden = false; root.expanded = !root.expanded; }
+        function pin(): void { root.hidden = false; root.pinned = !root.pinned; }
+        function hide(): void { root.hidden = !root.hidden; if (root.hidden) { root.expanded = false; root.pinned = false; } }
+        function preview(kind: string): string { root.previewKind = kind; return root.kind; }
+        function get(): string {
+            return JSON.stringify({ kind: root.kind, profile: root.profile,
+                                    pinned: root.pinned, expanded: root.expanded, hidden: root.hidden });
+        }
+    }
+}

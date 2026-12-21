@@ -16,10 +16,47 @@ PanelWindow {
 
     anchors { top: true; left: true; right: true }
     implicitHeight: Theme.barGap + Theme.barHeight + 18   // extra room for the glow
-    exclusiveZone: Theme.barReserve
+    // Auto-hide (per activity, see Layout): reserve nothing, tuck the island up
+    // out of sight, and leave a small accent lip at the top edge. Touch the top
+    // edge to bring it back; it also comes back while Claude needs you.
+    readonly property bool autohide: ShellLayout.barAutohide
+    property bool hoverReveal: false
+    readonly property bool revealed: !autohide || hoverReveal || claudeWaiting
+                                     || Tray.open || Sys.panelOpen || Notifs.centerOpen || Launcher.open
+    exclusiveZone: autohide ? 0 : Theme.barReserve
     color: "transparent"
     WlrLayershell.namespace: "quickadapt-bar"
-    mask: Region { item: island }
+    mask: Region { item: hitArea }
+
+    Item {
+        id: hitArea
+        width: parent.width
+        height: bar.revealed ? island.y + island.height + 4 : 4
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered) { hideDelay.stop(); showDelay.restart(); }
+                else { showDelay.stop(); hideDelay.restart(); }
+            }
+        }
+    }
+    Timer { id: showDelay; interval: 120; onTriggered: bar.hoverReveal = true }
+    Timer { id: hideDelay; interval: 600; onTriggered: bar.hoverReveal = false }
+
+    // The lip shown while hidden.
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 0
+        width: 120; height: 3
+        radius: 1.5
+        opacity: bar.revealed ? 0 : 0.85
+        Behavior on opacity { NumberAnimation { duration: 250 } }
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "transparent" }
+            GradientStop { position: 0.5; color: acc.a1 }
+            GradientStop { position: 1; color: "transparent" }
+        }
+    }
 
     AnimatedAccent { id: acc }
     readonly property bool claudeBusy: Activity.claude.some(s => s.state === "working")
@@ -39,7 +76,8 @@ PanelWindow {
     Rectangle {
         id: island
         x: Theme.barGap + 4
-        y: Theme.barGap
+        y: bar.revealed ? Theme.barGap : -(Theme.barHeight + 30)
+        Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
         width: parent.width - 2 * x
         height: Theme.barHeight
         radius: Theme.radius
