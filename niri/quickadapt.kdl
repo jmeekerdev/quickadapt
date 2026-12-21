@@ -37,3 +37,12 @@ binds {
     XF86AudioPrev allow-when-locked=true { spawn "~/devel/quickAdapt/bin/qa" "media" "previous"; }
     XF86AudioNext allow-when-locked=true { spawn "~/devel/quickAdapt/bin/qa" "media" "next"; }
 }
+
+// ── Wallpaper ───────────────────────────────────────────────────────
+// The shell draws two background layers per screen: the wallpaper behind
+// each workspace, and a darker copy for the overview backdrop (and between
+// workspaces). Remove any other wallpaper program from spawn-at-startup.
+layer-rule {
+    match namespace="^quickadapt-backdrop$"
+    place-within-backdrop true
+}

@@ -194,6 +194,25 @@ recording with the launcher's "Pause clipboard history" action or
 `qa clipboard pause` / `resume`; `qa clipboard clear` forgets everything but
 pinned entries.
 
+## Wallpaper
+
+The shell draws the wallpaper itself, on niri's background layer: three soft
+pools of light in the current activity's colours (coral for Claude, blue for
+coding, red for video, and so on). When the activity changes they ease to a
+new arrangement, a different one for each activity, then hold still, so an
+idle desktop costs nothing to draw. A darker copy fills the overview backdrop
+(the `layer-rule` in `niri/quickadapt.kdl` puts it there). Drop any other
+wallpaper program, such as swaybg, from `spawn-at-startup`.
+
+To put the light over a picture:
+
+    qa wallpaper set ~/Pictures/wall.jpg
+    qa wallpaper setTint 0.45     # 0..1, how strongly the activity colours show
+    qa wallpaper setDim 0.25      # 0..1, how much to darken the picture
+    qa wallpaper clear            # back to the generative wallpaper
+
+Settings are kept in `~/.local/state/quickadapt/wallpaper.json`.
+
 ## Idle and lock screen
 
 When idle (and no inhibitor applies), the screen dims at 4 min, locks at 5 min,

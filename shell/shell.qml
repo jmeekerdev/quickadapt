@@ -11,8 +11,18 @@ import "quicksettings"
 import "launcher"
 import "tray"
 import "services"
+import "desktop"
 
 ShellRoot {
+    // Wallpaper, and its darker copy for the overview backdrop.
+    Variants {
+        model: Quickshell.screens
+        DesktopLayer {}
+    }
+    Variants {
+        model: Quickshell.screens
+        DesktopLayer { backdrop: true }
+    }
     Variants {
         model: Quickshell.screens
         Bar {}
