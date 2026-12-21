@@ -1,0 +1,156 @@
+//! Central state: owns the model, applies events, publishes snapshots.
+
+use crate::classify::classify;
+use crate::model::{BrowserCtx, Snapshot, Window, Workspace};
+use crate::niri::{self, NiriEvent};
+use crate::{paths, server};
+use anyhow::{Context, Result};
+use std::collections::HashMap;
+use std::time::Duration;
+use tokio::signal::unix::{signal, SignalKind};
+use tokio::sync::{broadcast, mpsc, watch};
+
+#[derive(Debug)]
+pub enum Event {
+    Niri(NiriEvent),
+    Browser { conn: u64, ctx: BrowserCtx },
+    BrowserGone { conn: u64 },
+    /// A command from the shell, forwarded verbatim to the browser extension.
+    BrowserCommand(serde_json::Value),
+    /// Periodic re-check for things without events (e.g. Claude started in a terminal).
+    Tick,
+}
+
+#[derive(Default)]
+struct Model {
+    windows: HashMap<u64, Window>,
+    focused: Option<u64>,
+    workspaces: Vec<Workspace>,
+    browser: Option<(u64, BrowserCtx)>,
+}
+
+impl Model {
+    fn apply(&mut self, ev: NiriEvent) {
+        match ev {
+            NiriEvent::Windows(ws) => {
+                self.focused = ws.iter().find(|w| w.is_focused).map(|w| w.id);
+                self.windows = ws.into_iter().map(|w| (w.id, w)).collect();
+            }
+            NiriEvent::WindowChanged(w) => {
+                if w.is_focused {
+                    self.focused = Some(w.id);
+                }
+                self.windows.insert(w.id, w);
+            }
+            NiriEvent::WindowClosed(id) => {
+                self.windows.remove(&id);
+                if self.focused == Some(id) {
+                    self.focused = None;
+                }
+            }
+            NiriEvent::Focus(id) => self.focused = id,
+            NiriEvent::Workspaces(ws) => self.workspaces = ws,
+            NiriEvent::WorkspaceActivated { id, focused } => {
+                let output = self
+                    .workspaces
+                    .iter()
+                    .find(|w| w.id == id)
+                    .and_then(|w| w.output.clone());
+                for w in &mut self.workspaces {
+                    if w.output == output {
+                        w.is_active = w.id == id;
+                    }
+                    if focused {
+                        w.is_focused = w.id == id;
+                    }
+                }
+            }
+            NiriEvent::WorkspaceActiveWindow { workspace_id, window_id } => {
+                if let Some(w) = self.workspaces.iter_mut().find(|w| w.id == workspace_id) {
+                    w.active_window_id = window_id;
+                }
+            }
+        }
+    }
+
+    fn snapshot(&self) -> Snapshot {
+        let focused = self.focused.and_then(|id| self.windows.get(&id)).cloned().map(|mut w| {
+            w.is_focused = true;
+            w
+        });
+        let browser = self.browser.as_ref().map(|(_, b)| b.clone());
+        let mut workspaces = self.workspaces.clone();
+        workspaces.sort_by(|a, b| (&a.output, a.idx).cmp(&(&b.output, b.idx)));
+        Snapshot {
+            ty: "state",
+            activity: classify(focused.as_ref(), browser.as_ref()),
+            focused,
+            browser,
+            workspaces,
+        }
+    }
+}
+
+pub async fn run_daemon() -> Result<()> {
+    let dir = paths::runtime_dir();
+    std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+
+    let shell_listener = server::bind(&paths::shell_socket())?;
+    let browser_listener = server::bind(&paths::browser_socket())?;
+
+    let (tx, mut rx) = mpsc::channel::<Event>(256);
+    let (state_tx, _) = watch::channel(String::new());
+    let (cmd_tx, _) = broadcast::channel::<String>(32);
+
+    tokio::spawn(niri::run(tx.clone()));
+    tokio::spawn(server::serve_shell(shell_listener, state_tx.clone(), tx.clone()));
+    tokio::spawn(server::serve_browser(browser_listener, cmd_tx.clone(), tx.clone()));
+    tokio::spawn({
+        let tx = tx.clone();
+        async move {
+            let mut iv = tokio::time::interval(Duration::from_secs(2));
+            while tx.send(Event::Tick).await.is_ok() {
+                iv.tick().await;
+            }
+        }
+    });
+
+    let mut sigterm = signal(SignalKind::terminate())?;
+    let mut sigint = signal(SignalKind::interrupt())?;
+    let mut model = Model::default();
+    eprintln!("quickadaptd: listening on {}", dir.display());
+
+    loop {
+        let ev = tokio::select! {
+            ev = rx.recv() => match ev { Some(ev) => ev, None => break },
+            _ = sigterm.recv() => break,
+            _ = sigint.recv() => break,
+        };
+        match ev {
+            Event::Niri(e) => model.apply(e),
+            Event::Browser { conn, ctx } => model.browser = Some((conn, ctx)),
+            Event::BrowserGone { conn } => {
+                if model.browser.as_ref().is_some_and(|(c, _)| *c == conn) {
+                    model.browser = None;
+                }
+            }
+            Event::BrowserCommand(v) => {
+                let _ = cmd_tx.send(v.to_string());
+                continue;
+            }
+            Event::Tick => {}
+        }
+        let json = serde_json::to_string(&model.snapshot())?;
+        state_tx.send_if_modified(|cur| {
+            let changed = *cur != json;
+            if changed {
+                *cur = json;
+            }
+            changed
+        });
+    }
+
+    let _ = std::fs::remove_file(paths::shell_socket());
+    let _ = std::fs::remove_file(paths::browser_socket());
+    Ok(())
+}
