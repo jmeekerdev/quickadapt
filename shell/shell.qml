@@ -3,10 +3,13 @@
 import Quickshell
 import QtQuick
 import "bar"
+import "notifications"
 
 ShellRoot {
     Variants {
         model: Quickshell.screens
         Bar {}
     }
+    Popups {}
+    NotificationCenter {}
 }

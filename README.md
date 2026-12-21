@@ -37,6 +37,18 @@ qs -p shell                                 # the shell
 (cd extension && web-ext run)               # or about:debugging → Load Temporary Add-on
 ```
 
+Run at login (systemd user units, restart on crash, stop at logout):
+
+```sh
+(cd daemon && cargo build --release)
+./scripts/install-units.sh      # quickadaptd.service + quickadapt-shell.service → graphical-session.target
+# then start niri with `niri-session` (not plain `niri`), which activates graphical-session.target
+systemctl --user restart quickadaptd        # pick up a rebuilt daemon
+journalctl --user -fu quickadapt-shell      # QML logs
+```
+
+The shell unit runs `./shell` from the checkout, so QML edits hot-reload.
+
 Packaged (`nix build` → `bin/quickadaptd`, `bin/quickadapt`, and the
 native-host manifest under `lib/mozilla/native-messaging-hosts/`):
 
@@ -48,6 +60,12 @@ programs.firefox.nativeMessagingHosts.packages = [ quickadapt.packages.${system}
 
 Note: once this directory is a git repo, flakes only see files tracked by git,
 so `git add` new files before `nix build`.
+
+Permanent Firefox install: release Firefox only keeps signed add-ons, so
+`./scripts/sign-extension.sh` signs the extension as an **unlisted** AMO add-on
+(not published). Put AMO API keys in `~/.config/quickadapt/amo.env`, bump
+`version` in `extension/manifest.json` before each signing, then open the printed
+`.xpi` in Firefox.
 
 Debug: `quickadaptd state` prints the current snapshot;
 `quickadaptd send '{"type":"browser-command","command":"toggle-media"}'`.

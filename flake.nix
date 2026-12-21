@@ -40,6 +40,9 @@
           text = ''exec qs -p ${./shell} "$@"'';
         };
 
+        # Pinned Quickshell, used by scripts/session.sh in development.
+        quickshell = pkgs.quickshell;
+
         default = pkgs.symlinkJoin {
           name = "quickadapt-full";
           paths = [ quickadaptd quickadapt ];

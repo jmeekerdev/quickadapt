@@ -44,6 +44,7 @@ PanelWindow {
             }
         }
 
+        NotifButton {}
         Clock {}
     }
 

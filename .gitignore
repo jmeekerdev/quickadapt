@@ -1,2 +1,4 @@
 daemon/target/
 extension/web-ext-artifacts/
+.dev/
+extension/.amo-upload-uuid
