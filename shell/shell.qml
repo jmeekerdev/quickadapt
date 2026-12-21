@@ -5,6 +5,7 @@ import Quickshell
 import QtQuick
 import "bar"
 import "notifications"
+import "osd"
 
 ShellRoot {
     Variants {
@@ -13,4 +14,5 @@ ShellRoot {
     }
     Popups {}
     NotificationCenter {}
+    Osd {}
 }

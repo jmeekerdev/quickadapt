@@ -61,7 +61,7 @@
         # `quickadapt` launches the shell config from the store.
         quickadapt = pkgs.writeShellApplication {
           name = "quickadapt";
-          runtimeInputs = [ quickshell ];
+          runtimeInputs = [ quickshell pkgs.brightnessctl ];
           text = ''exec qs -p ${./shell} "$@"'';
         };
 
