@@ -1,7 +1,7 @@
 pragma Singleton
 // Notification server + activity-aware popup policy.
 //
-// While "holding" (DND, or an immersive activity like video/Claude), normal and
+// While "holding" (DND, a call, or an immersive activity like video/Claude), normal and
 // low urgency notifications go silently to history. When holding ends they are
 // replayed: up to `replayMax` as popups, plus a summary card for the rest.
 // Critical notifications always pop up.
@@ -15,7 +15,7 @@ Singleton {
 
     property bool dnd: false
     readonly property var holdKinds: ["video", "claude"]
-    readonly property bool holding: dnd || holdKinds.indexOf(Activity.kind) !== -1
+    readonly property bool holding: dnd || Privacy.inMeeting || holdKinds.indexOf(Activity.kind) !== -1
     readonly property int replayMax: 3
 
     property bool centerOpen: false
@@ -68,7 +68,7 @@ Singleton {
 
     onHoldingChanged: {
         if (holding) {
-            heldDuring = dnd ? "Do Not Disturb" : Activity.label;
+            heldDuring = dnd ? "Do Not Disturb" : Privacy.inMeeting ? Privacy.label : Activity.label;
             return;
         }
         if (held.length === 0) return;

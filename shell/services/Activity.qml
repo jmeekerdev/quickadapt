@@ -8,7 +8,7 @@ import QtQuick
 Singleton {
     id: root
 
-    // idle | claude | coding | terminal | video | email | chat | browsing | generic
+    // idle | claude | coding | terminal | video | email | chat | meeting | browsing | generic
     property string kind: "idle"
     property string label: "Desktop"
     property string detail: ""

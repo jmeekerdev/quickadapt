@@ -31,6 +31,7 @@ Singleton {
         video: "#f7768e",
         email: "#e0af68",
         chat: "#bb9af7",
+        meeting: "#2ac3de",
         browsing: "#7dcfff",
         generic: "#a9b1d6"
     })
@@ -43,6 +44,7 @@ Singleton {
         video: "#ff9e64",
         email: "#ff9e64",
         chat: "#7aa2f7",
+        meeting: "#73daca",
         browsing: "#7aa2f7",
         generic: "#7aa2f7"
     })
@@ -55,6 +57,7 @@ Singleton {
         video: "smart_display",
         email: "mail",
         chat: "forum",
+        meeting: "videocam",
         browsing: "travel_explore",
         generic: "widgets"
     })

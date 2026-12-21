@@ -27,8 +27,9 @@ Singleton {
     property bool keepAwake: false
     readonly property bool watching: Activity.kind === "video"
         && (Media.playing || (Activity.browser !== null && Activity.browser.audible))
-    readonly property bool inhibited: keepAwake || watching
-    readonly property string inhibitReason: keepAwake ? "Keeping awake" : watching ? "Watching video" : ""
+    readonly property bool inhibited: keepAwake || watching || Privacy.inMeeting
+    readonly property string inhibitReason: keepAwake ? "Keeping awake" : Privacy.inMeeting ? "In a call"
+        : watching ? "Watching video" : ""
 
     IdleMonitor {
         id: dimIdle

@@ -58,6 +58,8 @@ pub fn classify(focused: Option<&Window>, browser: Option<&BrowserCtx>, has_clau
         "mpv" | "vlc" | "org.videolan.vlc" | "io.github.celluloid_player.celluloid" => {
             (Kind::Video, "Video")
         }
+        "zoom" | "us.zoom.zoom" => (Kind::Meeting, "Zoom"),
+        "teams-for-linux" | "com.github.ismaelmartinez.teams_for_linux" => (Kind::Meeting, "Teams"),
         "discord" | "vesktop" | "slack" | "signal" | "org.telegram.desktop" => (Kind::Chat, "Chat"),
         _ => return Activity::new(Kind::Generic, w.app_id.clone().unwrap_or_default(), title),
     };
@@ -76,6 +78,7 @@ fn classify_browser(b: Option<&BrowserCtx>, win_title: Option<String>) -> Activi
     let detail = b.title.clone().or(win_title);
     let host = b.url.as_deref().and_then(host_of).unwrap_or_default();
     let on = |d: &str| host == d || host.ends_with(&format!(".{d}"));
+    let path = b.url.as_deref().and_then(path_of).unwrap_or_default();
 
     let (kind, label) = if on("youtube.com") || on("youtu.be") {
         (Kind::Video, "YouTube")
@@ -83,6 +86,16 @@ fn classify_browser(b: Option<&BrowserCtx>, win_title: Option<String>) -> Activi
         (Kind::Video, "Twitch")
     } else if on("netflix.com") || on("vimeo.com") || on("primevideo.com") || on("disneyplus.com") {
         (Kind::Video, "Video")
+    } else if on("meet.google.com") {
+        (Kind::Meeting, "Meet")
+    } else if on("zoom.us") && (path.starts_with("/wc/") || path.starts_with("/j/")) {
+        (Kind::Meeting, "Zoom")
+    } else if on("teams.microsoft.com") || on("teams.live.com") || on("teams.cloud.microsoft") {
+        (Kind::Meeting, "Teams")
+    } else if on("meet.jit.si") {
+        (Kind::Meeting, "Jitsi")
+    } else if on("whereby.com") {
+        (Kind::Meeting, "Whereby")
     } else if on("mail.google.com") {
         (Kind::Email, "Gmail")
     } else if on("outlook.live.com") || on("outlook.office.com") {
@@ -97,6 +110,13 @@ fn classify_browser(b: Option<&BrowserCtx>, win_title: Option<String>) -> Activi
         return Activity::new(Kind::Browsing, if host.is_empty() { "Web".into() } else { host }, detail);
     };
     Activity::new(kind, label, detail)
+}
+
+/// The path of a URL, without query or fragment ("/" if empty).
+fn path_of(url: &str) -> Option<String> {
+    let rest = url.split_once("://")?.1;
+    let rest = rest.split(['?', '#']).next()?;
+    Some(rest.find('/').map_or("/".into(), |i| rest[i..].to_string()))
 }
 
 fn host_of(url: &str) -> Option<String> {
@@ -125,6 +145,10 @@ mod tests {
         let other = ff("https://example.org:8080/a");
         assert_eq!((other.kind, other.label.as_str()), (Kind::Browsing, "example.org"));
         assert_eq!(ff("https://notyoutube.com/").kind, Kind::Browsing);
+        assert_eq!(ff("https://meet.google.com/abc-defg-hij").kind, Kind::Meeting);
+        assert_eq!(ff("https://us02web.zoom.us/wc/123/join?x=1").kind, Kind::Meeting);
+        assert_eq!(ff("https://zoom.us/pricing").kind, Kind::Browsing);
+        assert_eq!(ff("https://teams.microsoft.com/v2/").label, "Teams");
     }
 
     #[test]

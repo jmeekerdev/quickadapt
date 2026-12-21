@@ -135,10 +135,12 @@ PanelWindow {
             height: parent.height
             width: Math.max(0, parent.width - 2 * Math.max(left.width, right.width) - 48)
             sourceComponent: {
+                if (Privacy.callFocused) return meetingCtx;
                 switch (Activity.kind) {
                 case "video": return videoCtx;
                 case "claude": return claudeCtx;
                 case "email": return emailCtx;
+                case "meeting": return meetingCtx;
                 default: return defaultCtx;
                 }
             }
@@ -155,6 +157,7 @@ PanelWindow {
             id: right
             anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
             spacing: 8
+            PrivacyIndicator {}
             ClaudeSessions {}
             MediaChip { accent: acc }
             SystemStatus { accent: acc }
@@ -167,5 +170,6 @@ PanelWindow {
     Component { id: videoCtx; VideoContext { accent: acc } }
     Component { id: claudeCtx; ClaudeContext {} }
     Component { id: emailCtx; EmailContext { accent: acc } }
+    Component { id: meetingCtx; MeetingContext { accent: acc } }
     Component { id: defaultCtx; DefaultContext { accent: acc } }
 }

@@ -117,6 +117,12 @@ Singleton {
                        run: () => Quickshell.execDetached(["kitty", "--directory", fc.cwd, "claude"]) });
         }
         // Something playing: control it.
+        if (Privacy.inMeeting || Privacy.micLive) {
+            out.push({ key: "mic-toggle", kind: "action", glyph: Privacy.micMuted ? "mic" : "mic_off",
+                       tint: Theme.accent("meeting"), title: Privacy.micMuted ? "Unmute microphone" : "Mute microphone",
+                       subtitle: Privacy.inMeeting ? Privacy.label : "", match: "mic microphone mute call meeting",
+                       boost: Privacy.inMeeting ? 150 : 0, run: () => Privacy.toggleMic() });
+        }
         if (Media.active) {
             out.push({ key: "media-toggle", kind: "action", glyph: Media.playing ? "pause" : "play_arrow",
                        tint: Theme.accent("video"), title: Media.playing ? "Pause" : "Play",

@@ -20,7 +20,7 @@ that tells it what's happening in the browser.
 - `extension/`: Firefox WebExtension. It reports the active tab (never private
   windows) and runs commands from the shell (`toggle-media`, `toggle-mute`, `focus-url`).
 
-Activity kinds: `idle claude coding terminal video email chat browsing generic`.
+Activity kinds: `idle claude coding terminal video email chat meeting browsing generic`.
 Claude Code in a terminal is detected by walking the terminal's process tree
 for a `claude` process; NixOS `.claude-wrapped` names are handled.
 
@@ -91,6 +91,23 @@ changes from any source show an OSD. Any MPRIS player shows a now-playing chip.
 
     qs -p shell ipc call sys volumeUp|volumeDown|mute|brightnessUp|brightnessDown|togglePanel|status
 
+## Privacy indicators and calls
+
+While an app records the microphone, uses the camera or captures the screen, a
+pill in the bar shows an amber, green or blue dot for each; hover it to see
+which apps. Capture is read from PipeWire, and processes that open
+`/dev/video*` directly are also counted as camera users.
+
+When a call app (Zoom, Teams, Discord, Slack, Signal and others) or a browser
+captures the mic or camera, you are in a **call**. During a call, notifications
+are held and summarised when it ends, the screen stays awake, and the pill
+shows the call name and timer. When the call window is focused (or a Meet,
+Zoom, Teams, Jitsi or Whereby tab), the bar centre shows the call with a mute
+button. Mute acts on the default microphone, so it covers every app, and shows
+an OSD. The launcher offers "Mute microphone" during a call.
+
+    qs -p shell ipc call privacy toggleMic|forceMeeting|status
+
 ## Key bindings
 
 `niri/quickadapt.kdl` holds the niri bindings for quickAdapt: launcher (`Mod+D`),
@@ -117,7 +134,7 @@ searched for. `ipc call launcher search <text>` opens it pre-filled.
 
 When idle (and no inhibitor applies), the screen dims at 4 min, locks at 5 min,
 and the monitors switch off 30 s after locking. Inhibitors: the "Awake" toggle,
-playing video, or any app's own idle inhibitor. The lock uses the system
+playing video, a call, or any app's own idle inhibitor. The lock uses the system
 `swaylock` PAM service (`security.pam.services.swaylock`). The shell holds a
 logind delay inhibitor, so the screen locks before the machine sleeps.
 
