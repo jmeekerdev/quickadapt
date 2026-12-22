@@ -155,7 +155,7 @@ ColumnLayout {
                 }
             }
             TextButton {
-                visible: Wallpaper.image !== ""
+                visible: Wallpaper.image !== "" || path.text !== ""
                 text: "Clear"
                 onClicked: { Wallpaper.image = ""; Wallpaper.save(); path.text = ""; page.imageError = ""; }
             }
@@ -198,6 +198,12 @@ ColumnLayout {
     Connections {
         target: Wallpaper
         function onImageChanged() { if (!path.activeFocus) path.text = Wallpaper.image; }
+    }
+    // An abandoned edit (a bad path, or Esc) doesn't outlive the window: each
+    // time it opens the field shows the wallpaper actually in use.
+    Connections {
+        target: Prefs
+        function onOpenChanged() { if (Prefs.open) { path.text = Wallpaper.image; page.imageError = ""; } }
     }
 
     property string imageError: ""
