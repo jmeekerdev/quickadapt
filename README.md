@@ -60,7 +60,7 @@ and wires everything up, so nothing runs from the checkout:
 
 ```nix
 # flake inputs
-quickadapt.url = "github:<you>/quickAdapt";   # or "path:/home/<you>/devel/quickAdapt"
+quickadapt.url = "github:jmeekerdev/quickadapt";   # or "git+file:///home/<you>/devel/quickAdapt"
 
 # home-manager modules
 imports = [ inputs.quickadapt.homeManagerModules.default ];

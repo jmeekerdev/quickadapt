@@ -118,7 +118,7 @@ whatever you last built with cargo. This setup is per-user and needs no
 change to the system configuration:
 
 ```sh
-git clone <repo-url> ~/devel/quickAdapt && cd ~/devel/quickAdapt
+git clone https://github.com/jmeekerdev/quickadapt.git ~/devel/quickAdapt && cd ~/devel/quickAdapt
 (cd daemon && nix develop .. -c cargo build --release)
 ./scripts/install-units.sh          # writes and enables both units in ~/.config/systemd/user
 ./scripts/install-native-host.sh    # lets the Firefox extension reach the daemon
@@ -137,7 +137,7 @@ With a flake-based configuration, add the input first:
 
 ```nix
 # flake.nix
-inputs.quickadapt.url = "github:<owner>/quickAdapt";
+inputs.quickadapt.url = "github:jmeekerdev/quickadapt";
 # ...and pass it to your modules:
 nixosConfigurations.<host> = nixpkgs.lib.nixosSystem {
   specialArgs = { inherit inputs; };
@@ -150,7 +150,7 @@ flake directly in `configuration.nix`. This needs `nix-command` and `flakes`
 in `nix.settings.experimental-features`:
 
 ```nix
-let quickadapt = builtins.getFlake "github:<owner>/quickAdapt"; in
+let quickadapt = builtins.getFlake "github:jmeekerdev/quickadapt"; in
 ```
 
 Then add the module itself. With a non-flake configuration, write
