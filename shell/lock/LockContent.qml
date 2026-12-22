@@ -230,15 +230,11 @@ Item {
             x: 10; anchors.verticalCenter: parent.verticalCenter
             width: 34; height: 34; radius: 11
             color: Theme.alpha(card.tint, 0.18)
-            Icon {
+            SpinIcon {
                 id: ic
                 anchors.centerIn: parent
                 name: card.icon; fill: 1; size: 18; color: card.tint
-                RotationAnimation on rotation {
-                    running: card.spin
-                    onRunningChanged: if (!running) ic.rotation = 0
-                    from: 0; to: 360; duration: 2200; loops: Animation.Infinite
-                }
+                spinning: card.spin
             }
         }
         Column {

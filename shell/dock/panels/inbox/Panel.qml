@@ -110,11 +110,9 @@ ColumnLayout {
     // ── Recent notifications ─────────────────────────────────────────
     RowLayout {
         Layout.fillWidth: true
-        Text {
+        SectionLabel {
             Layout.fillWidth: true
             text: "RECENT"
-            color: Theme.muted
-            font { family: Theme.font; pixelSize: 9; weight: Font.Black; letterSpacing: 1.4 }
         }
         Text {
             visible: Notifs.count > 0

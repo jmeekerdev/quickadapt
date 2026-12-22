@@ -102,11 +102,9 @@ ColumnLayout {
     }
 
     // ── What's being captured ────────────────────────────────────────
-    Text {
+    SectionLabel {
         Layout.topMargin: 4
         text: "CAPTURING"
-        color: Theme.muted
-        font { family: Theme.font; pixelSize: 9; weight: Font.Black; letterSpacing: 1.4 }
     }
     Capture { icon: "mic"; label: "Microphone"; apps: Privacy.mic }
     Capture { icon: "videocam"; label: "Camera"; apps: Privacy.camera }

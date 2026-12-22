@@ -17,11 +17,7 @@ ColumnLayout {
         ["#7aa2f7", "#bb9af7"], ["#bb9af7", "#7aa2f7"], ["#c0caf5", "#a9b1d6"], ["#8a8a99", "#5a5a6e"]
     ]
 
-    Text {
-        text: "Activity colours"
-        color: Theme.fg
-        font { family: Theme.font; pixelSize: 15; weight: Font.Bold }
-    }
+    SectionTitle { text: "Activity colours" }
     Text {
         Layout.fillWidth: true
         text: "Each activity tints the bar, docks, launcher and wallpaper. Pick an activity, then a colour."
@@ -118,11 +114,7 @@ ColumnLayout {
 
     Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.hairline }
 
-    Text {
-        text: "Wallpaper"
-        color: Theme.fg
-        font { family: Theme.font; pixelSize: 15; weight: Font.Bold }
-    }
+    SectionTitle { text: "Wallpaper" }
     Field {
         title: "Image"
         hint: Wallpaper.image ? "The activity colour is washed over it" : "None: soft light in the activity's colours"

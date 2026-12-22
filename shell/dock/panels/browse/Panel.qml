@@ -86,11 +86,9 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: 4
-        Text {
+        SectionLabel {
             Layout.fillWidth: true
             text: ClipHistory.paused ? "CLIPBOARD  ·  PAUSED" : "CLIPBOARD"
-            color: Theme.muted
-            font { family: Theme.font; pixelSize: 9; weight: Font.Black; letterSpacing: 1.4 }
         }
         Text {
             visible: ClipHistory.entries.length > 0

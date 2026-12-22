@@ -24,7 +24,7 @@ Column {
     }
     Repeater {
         model: Activity.claude
-        delegate: Icon {
+        delegate: SpinIcon {
             id: g
             required property var modelData
             anchors.horizontalCenter: parent.horizontalCenter
@@ -32,11 +32,7 @@ Column {
             size: 16; weight: 700; fill: 1
             color: modelData.state === "waiting" ? Theme.danger
                  : modelData.state === "working" ? Theme.accent("claude") : Theme.muted
-            RotationAnimation on rotation {
-                running: g.modelData.state === "working"
-                from: 0; to: 360; duration: 2200; loops: Animation.Infinite
-                onRunningChanged: if (!running) g.rotation = 0
-            }
+            spinning: g.modelData.state === "working"
             MouseArea {
                 anchors.fill: parent
                 enabled: g.modelData.window_id !== null

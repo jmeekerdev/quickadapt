@@ -15,18 +15,14 @@ Item {
         width: Math.min(implicitWidth, parent.width)
         spacing: 9
 
-        Icon {
+        SpinIcon {
             id: spark
             name: "asterisk"
             size: 18
             weight: 700
             color: tint
-            RotationAnimation on rotation {
-                running: cstate === "working"
-                from: 0; to: 360; duration: 2400
-                loops: Animation.Infinite
-                onRunningChanged: if (!running) spark.rotation = 0
-            }
+            spinning: cstate === "working"
+            period: 2400
         }
         Rectangle {
             visible: cstate !== ""

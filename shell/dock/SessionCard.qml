@@ -59,19 +59,14 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 7
-            Icon {
+            SpinIcon {
                 id: spark
                 name: card.waiting ? "front_hand" : "asterisk"
                 size: 16
                 weight: 700
                 fill: 1
                 color: card.waiting || card.working ? card.tint : Theme.muted
-                RotationAnimation on rotation {
-                    running: card.working
-                    from: 0; to: 360; duration: 2200
-                    loops: Animation.Infinite
-                    onRunningChanged: if (!running) spark.rotation = 0
-                }
+                spinning: card.working
             }
             Text {
                 Layout.fillWidth: true

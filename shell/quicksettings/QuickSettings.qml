@@ -170,12 +170,13 @@ PanelWindow {
                         font { family: Theme.font; pixelSize: 10; weight: Font.Bold; letterSpacing: 1.2 }
                     }
                     Item { Layout.fillWidth: true }
-                    Icon {
+                    SpinIcon {
                         name: "sync"
                         size: 14
                         color: Theme.muted
                         visible: qs.open
-                        RotationAnimation on rotation { running: qs.open; from: 0; to: 360; duration: 1600; loops: Animation.Infinite }
+                        spinning: qs.open
+                        period: 1600
                     }
                 }
                 Repeater {

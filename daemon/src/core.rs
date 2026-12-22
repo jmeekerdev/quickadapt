@@ -52,6 +52,11 @@ impl Model {
                     self.focused = None;
                 }
             }
+            // niri reports no focused window when a layer surface (the dock,
+            // launcher, lock screen) takes the keyboard. Keep the window under
+            // it so the activity doesn't flip to idle; switching to an empty
+            // workspace still clears it (here or in WorkspaceActivated).
+            NiriEvent::Focus(None) if self.focused_on_active_workspace() => {}
             NiriEvent::Focus(id) => self.focused = id,
             NiriEvent::Workspaces(ws) => self.workspaces = ws,
             NiriEvent::WorkspaceActivated { id, focused } => {
@@ -68,6 +73,9 @@ impl Model {
                         w.is_focused = w.id == id;
                     }
                 }
+                if focused && !self.focused_on_active_workspace() {
+                    self.focused = None;
+                }
             }
             NiriEvent::WorkspaceActiveWindow { workspace_id, window_id } => {
                 if let Some(w) = self.workspaces.iter_mut().find(|w| w.id == workspace_id) {
@@ -75,6 +83,12 @@ impl Model {
                 }
             }
         }
+    }
+
+    /// The focused window is still open, on the focused workspace.
+    fn focused_on_active_workspace(&self) -> bool {
+        let Some(win) = self.focused.and_then(|id| self.windows.get(&id)) else { return false };
+        self.workspaces.iter().any(|w| w.is_focused && Some(w.id) == win.workspace_id)
     }
 
     fn snapshot(&self) -> Snapshot {
@@ -162,4 +176,52 @@ pub async fn run_daemon() -> Result<()> {
     let _ = std::fs::remove_file(paths::shell_socket());
     let _ = std::fs::remove_file(paths::browser_socket());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn model() -> Model {
+        let mut m = Model::default();
+        m.apply(NiriEvent::Workspaces(vec![
+            Workspace { id: 1, is_focused: true, is_active: true, ..Default::default() },
+            Workspace { id: 2, ..Default::default() },
+        ]));
+        m.apply(NiriEvent::Windows(vec![Window {
+            id: 7,
+            workspace_id: Some(1),
+            is_focused: true,
+            ..Default::default()
+        }]));
+        m
+    }
+
+    #[test]
+    fn layer_focus_keeps_window() {
+        let mut m = model();
+        m.apply(NiriEvent::Focus(None));
+        assert_eq!(m.focused, Some(7));
+    }
+
+    #[test]
+    fn empty_workspace_clears_focus() {
+        let mut m = model();
+        m.apply(NiriEvent::WorkspaceActivated { id: 2, focused: true });
+        m.apply(NiriEvent::Focus(None));
+        assert_eq!(m.focused, None);
+
+        let mut m = model();
+        m.apply(NiriEvent::Focus(None));
+        m.apply(NiriEvent::WorkspaceActivated { id: 2, focused: true });
+        assert_eq!(m.focused, None);
+    }
+
+    #[test]
+    fn closing_last_window_clears_focus() {
+        let mut m = model();
+        m.apply(NiriEvent::WindowClosed(7));
+        m.apply(NiriEvent::Focus(None));
+        assert_eq!(m.focused, None);
+    }
 }

@@ -40,15 +40,22 @@ PanelWindow {
     property bool hoverOpen: false
     readonly property bool open: active && (ShellLayout.pinned || ShellLayout.expanded || hoverOpen)
 
+    // Opened from the keyboard (not pinned), the window widens to the whole
+    // screen so a click anywhere else, or Esc, can put the panel away.
+    readonly property bool catching: open && ShellLayout.expanded && !ShellLayout.pinned
+    function close() { ShellLayout.expanded = false; hoverOpen = false; openDelay.stop(); }
+
     anchors { top: true; bottom: true; left: dock.left; right: !dock.left }
-    implicitWidth: inset + panelW + glowPad
+    implicitWidth: catching ? screen.width : inset + panelW + glowPad
     // Only a pinned panel makes room; the rail floats over windows, so an
     // activity change never re-tiles them.
     exclusiveZone: active && ShellLayout.pinned ? inset + panelW : 0
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickadapt-dock"
-    mask: Region { item: hit }
+    mask: Region { item: hit; Region { item: catcher } }
+    WlrLayershell.keyboardFocus: catching ? WlrKeyboardFocus.Exclusive
+                               : open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // Stay mapped while animating out.
     property bool mapped: active
@@ -81,6 +88,15 @@ PanelWindow {
             }
         }
     }
+    // Everything outside the panel while catching.
+    MouseArea {
+        id: catcher
+        anchors.fill: parent
+        enabled: dock.catching
+        visible: enabled
+        onClicked: dock.close()
+    }
+
     // A short intent delay: the screen edge is where scrollbars live.
     Timer { id: openDelay; interval: dock.rail ? 140 : 260; onTriggered: dock.hoverOpen = true }
     Timer { id: closeDelay; interval: 380; onTriggered: dock.hoverOpen = false }
@@ -167,10 +183,18 @@ PanelWindow {
             onClicked: ShellLayout.pinned = !ShellLayout.pinned
         }
 
-        Loader {
-            anchors { fill: parent; margins: 16 }
-            active: dock.mapped
-            source: "panels/" + dock.panel + "/Panel.qml"
+        // Swallow clicks on the glass so they never reach the catcher.
+        MouseArea { anchors.fill: parent }
+
+        FocusScope {
+            anchors.fill: parent
+            focus: dock.open
+            Keys.onEscapePressed: if (!ShellLayout.pinned) dock.close()
+            Loader {
+                anchors { fill: parent; margins: 16 }
+                active: dock.mapped
+                source: "panels/" + dock.panel + "/Panel.qml"
+            }
         }
     }
 }

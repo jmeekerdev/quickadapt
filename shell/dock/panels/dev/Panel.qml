@@ -39,12 +39,10 @@ ColumnLayout {
                 + (SysMon.swap > 0.01 ? "  ·  swap " + root.pct(SysMon.swap) : "")
     }
 
-    Text {
+    SectionLabel {
         Layout.topMargin: 6
         visible: Activity.claude.length > 0
         text: "CLAUDE SESSIONS"
-        color: Theme.muted
-        font { family: Theme.font; pixelSize: 9; weight: Font.Black; letterSpacing: 1.4 }
     }
     ListView {
         Layout.fillWidth: true
@@ -83,11 +81,9 @@ ColumnLayout {
             capacity: SysMon.historyLen
             color: m.tint
         }
-        Text {
+        SectionLabel {
             anchors { left: parent.left; top: parent.top; margins: 12 }
-            text: m.label.toUpperCase()
-            color: Theme.muted
-            font { family: Theme.font; pixelSize: 9; weight: Font.Black; letterSpacing: 1.4 }
+            text: m.label
         }
         Text {
             anchors { left: parent.left; top: parent.top; leftMargin: 12; topMargin: 24 }

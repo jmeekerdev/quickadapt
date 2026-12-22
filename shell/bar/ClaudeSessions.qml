@@ -45,7 +45,7 @@ Row {
                 id: row
                 anchors.centerIn: parent
                 spacing: 4
-                Icon {
+                SpinIcon {
                     id: spark
                     anchors.verticalCenter: parent.verticalCenter
                     name: chip.waiting ? "front_hand" : "asterisk"
@@ -53,12 +53,7 @@ Row {
                     weight: 700
                     fill: 1
                     color: chip.working || chip.waiting ? chip.tint : Theme.muted
-                    RotationAnimation on rotation {
-                        running: chip.working
-                        from: 0; to: 360; duration: 2200
-                        loops: Animation.Infinite
-                        onRunningChanged: if (!running) spark.rotation = 0
-                    }
+                    spinning: chip.working
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
