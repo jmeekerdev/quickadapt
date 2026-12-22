@@ -64,7 +64,7 @@
             for b in $out/bin/*; do
               wrapProgram "$b" --set-default FONTCONFIG_FILE ${fontsConf} \
                 --suffix XDG_DATA_DIRS : ${pkgs.papirus-icon-theme}/share \
-                --suffix PATH : ${pkgs.lib.makeBinPath [ pkgs.wl-clipboard pkgs.coreutils pkgs.gnugrep ]}
+                --suffix PATH : ${pkgs.lib.makeBinPath [ pkgs.wl-clipboard pkgs.coreutils pkgs.gnugrep pkgs.dconf ]}
             done
           '';
         };

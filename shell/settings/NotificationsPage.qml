@@ -99,22 +99,14 @@ ColumnLayout {
         Text { text: "From"; color: Theme.muted; font { family: Theme.font; pixelSize: 12 } }
         Stepper {
             label: Prefs.dndSchedule.from
-            onStep: d => Prefs.setSchedule({ from: page.shift(Prefs.dndSchedule.from, d * 30) })
+            onStep: d => Prefs.setSchedule({ from: Prefs.shiftTime(Prefs.dndSchedule.from, d * 30) })
         }
         Text { text: "until"; color: Theme.muted; font { family: Theme.font; pixelSize: 12 } }
         Stepper {
             label: Prefs.dndSchedule.to
-            onStep: d => Prefs.setSchedule({ to: page.shift(Prefs.dndSchedule.to, d * 30) })
+            onStep: d => Prefs.setSchedule({ to: Prefs.shiftTime(Prefs.dndSchedule.to, d * 30) })
         }
         Item { Layout.fillWidth: true }
     }
     Item { Layout.fillHeight: true }
-
-    // "HH:MM" moved by n minutes, wrapping around midnight.
-    function shift(s, n) {
-        let m = Prefs.minutes(s);
-        if (m < 0) m = 0;
-        m = ((Math.round(m / 30) * 30 + n) % 1440 + 1440) % 1440;
-        return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-    }
 }

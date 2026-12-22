@@ -192,6 +192,7 @@ nixosConfigurations.<host> = nixpkgs.lib.nixosSystem {
 | `package` | the flake's | The quickAdapt package. |
 | `systemd.enable` | `true` | The daemon and shell as user services on `graphical-session.target`. |
 | `firefox.nativeMessagingHost` | `true` | `programs.firefox` with the native-messaging host. |
+| `darkApps` | `true` | GTK and Qt apps default to dark: dconf `color-scheme`/`gtk-theme` defaults, and `QT_QPA_PLATFORMTHEME=gtk3`. The shell's Appearance → Apps setting overrides it per user, live. Qt 5 apps stay light. |
 | `greeter.enable` | `false` | greetd + tuigreet on tty1, running `niri-session`, with gnome-keyring unlocked at login. |
 | `greeter.autologinUser` | `null` | Log this user in at boot without the greeter. |
 

@@ -42,6 +42,10 @@ in
     # extension needs. Remove firefox from your user packages if it's there.
     # firefox.nativeMessagingHost = true;
 
+    # Dark GTK and Qt apps by default, to match the shell (Settings → Appearance
+    # → Apps switches them live, per user).
+    # darkApps = true;
+
     # Boot to a login screen (greetd + tuigreet) that starts niri and the shell.
     # Leave this off if you already use GDM/SDDM or log in on a console.
     greeter.enable = true;

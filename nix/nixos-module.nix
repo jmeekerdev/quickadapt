@@ -61,6 +61,19 @@ in
       '';
     };
 
+    darkApps = mkOption {
+      type = types.bool;
+      default = true;
+      description = ''
+        Make GTK and Qt apps dark by default, to match the shell: dconf
+        defaults of color-scheme 'prefer-dark' and gtk-theme 'Adwaita-dark',
+        and QT_QPA_PLATFORMTHEME=gtk3 so Qt 6 apps take their palette from
+        GTK. Each user can still pick Light, Dark or Auto in the shell's
+        settings (Appearance → Apps), which switches running apps live.
+        Qt 5 apps stay light.
+      '';
+    };
+
     greeter = {
       enable = mkOption {
         type = types.bool;
@@ -109,6 +122,19 @@ in
     (mkIf cfg.firefox.nativeMessagingHost {
       programs.firefox.enable = mkDefault true;
       programs.firefox.nativeMessagingHosts.packages = [ cfg.package ];
+    })
+
+    (mkIf cfg.darkApps {
+      # System defaults under the user's own dconf database, so the shell's
+      # Light/Dark/Auto setting (and gsettings) still win.
+      programs.dconf.enable = true;
+      programs.dconf.profiles.user.databases = [{
+        settings."org/gnome/desktop/interface" = {
+          color-scheme = "prefer-dark";
+          gtk-theme = "Adwaita-dark";
+        };
+      }];
+      environment.sessionVariables.QT_QPA_PLATFORMTHEME = mkDefault "gtk3";
     })
 
     (mkIf cfg.greeter.enable {

@@ -114,6 +114,44 @@ ColumnLayout {
 
     Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.hairline }
 
+    SectionTitle { text: "Apps" }
+    Field {
+        title: "Light or dark"
+        hint: AppTheme.mode === "system" ? "Left to the system setting"
+            : AppTheme.mode === "auto" ? (AppTheme.dark ? "Dark now, light from " : "Light now, dark from ")
+                                         + (AppTheme.dark ? Prefs.darkSchedule.to : Prefs.darkSchedule.from)
+            : "GTK, Qt, Firefox and Electron apps follow this; some only after a restart"
+        Segmented {
+            tint: page.tint
+            value: AppTheme.mode
+            options: [
+                { value: "system", label: "System" },
+                { value: "dark", label: "Dark", icon: "dark_mode" },
+                { value: "light", label: "Light", icon: "light_mode" },
+                { value: "auto", label: "Auto", icon: "brightness_6" }
+            ]
+            onPicked: v => Prefs.set("appTheme", v === "system" ? undefined : v)
+        }
+    }
+    RowLayout {
+        visible: AppTheme.mode === "auto"
+        Layout.fillWidth: true
+        spacing: 12
+        Text { text: "Dark from"; color: Theme.muted; font { family: Theme.font; pixelSize: 12 } }
+        Stepper {
+            label: Prefs.darkSchedule.from
+            onStep: d => Prefs.setDarkSchedule({ from: Prefs.shiftTime(Prefs.darkSchedule.from, d * 30) })
+        }
+        Text { text: "until"; color: Theme.muted; font { family: Theme.font; pixelSize: 12 } }
+        Stepper {
+            label: Prefs.darkSchedule.to
+            onStep: d => Prefs.setDarkSchedule({ to: Prefs.shiftTime(Prefs.darkSchedule.to, d * 30) })
+        }
+        Item { Layout.fillWidth: true }
+    }
+
+    Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.hairline }
+
     SectionTitle { text: "Wallpaper" }
     Field {
         title: "Image"

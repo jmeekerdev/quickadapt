@@ -5,7 +5,9 @@ pragma Singleton
 //   { "hold": ["video", "claude"],            // activities that hold notifications
 //     "replayMax": 3,                          // popups replayed when holding ends
 //     "dndSchedule": { "enabled": true, "from": "22:00", "to": "07:00" },
-//     "accents": { "claude": ["#d97757", "#f0a35e"] } }   // per-activity colour pair
+//     "accents": { "claude": ["#d97757", "#f0a35e"] },    // per-activity colour pair
+//     "appTheme": "auto",                      // apps' light/dark: system | dark | light | auto
+//     "darkSchedule": { "from": "19:00", "to": "07:00" } }  // when "auto" is dark
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -33,6 +35,8 @@ Singleton {
     readonly property int replayMax: typeof cfg.replayMax === "number" ? cfg.replayMax : 3
     readonly property var dndSchedule: Object.assign({}, defaultSchedule, cfg.dndSchedule || {})
     readonly property var accents: cfg.accents || ({})
+    readonly property string appTheme: ["dark", "light", "auto"].indexOf(cfg.appTheme) !== -1 ? cfg.appTheme : "system"
+    readonly property var darkSchedule: Object.assign({ from: "19:00", to: "07:00" }, cfg.darkSchedule || {})
 
     function set(key, value) {
         const d = Object.assign({}, cfg);
@@ -60,11 +64,20 @@ Singleton {
         if (!m || +m[1] > 23 || +m[2] > 59) return -1;
         return +m[1] * 60 + +m[2];
     }
-    // Is `now` inside the schedule window (which may wrap past midnight)?
-    function inSchedule(now) {
-        const s = dndSchedule;
+    function setDarkSchedule(patch) { set("darkSchedule", Object.assign({}, darkSchedule, patch)); }
+    // "HH:MM" moved by n minutes on the half hour, wrapping around midnight.
+    function shiftTime(s, n) {
+        let m = minutes(s);
+        if (m < 0) m = 0;
+        m = ((Math.round(m / 30) * 30 + n) % 1440 + 1440) % 1440;
+        return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    }
+    // Is `now` inside the DND schedule window?
+    function inSchedule(now) { return dndSchedule.enabled && inWindow(now, dndSchedule); }
+    // Is `now` inside s.from..s.to (which may wrap past midnight)?
+    function inWindow(now, s) {
         const a = minutes(s.from), b = minutes(s.to);
-        if (!s.enabled || a < 0 || b < 0 || a === b) return false;
+        if (a < 0 || b < 0 || a === b) return false;
         const t = now.getHours() * 60 + now.getMinutes();
         return a < b ? (t >= a && t < b) : (t >= a || t < b);
     }

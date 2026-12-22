@@ -135,8 +135,10 @@ Changes apply as you make them:
 - **Notifications**: which activities hold notifications, how many pop up when
   holding ends, and a daily Do Not Disturb schedule. The schedule turns DND on
   at the start and off at the end, so you can still switch it by hand between.
-- **Appearance**: the colour pair for each activity, and the wallpaper image,
-  colour wash and darkening.
+- **Appearance**: the colour pair for each activity; whether other apps are
+  light or dark (System, Dark, Light, or Auto on a daily schedule; written to
+  dconf, which GTK, Qt 6, Firefox and Electron apps follow); and the wallpaper
+  image, colour wash and darkening. Also `qa appTheme set dark|light|auto|system`.
 
 Layouts are saved in `~/.config/quickadapt/layouts.json` (see Layouts below), and
 the rest in `~/.config/quickadapt/settings.json`; both are re-read when edited by
