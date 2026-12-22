@@ -221,7 +221,8 @@ After a reboot and a login:
 
 ```sh
 systemctl --user is-active graphical-session.target   # active: niri-session ran
-systemctl --user status quickadaptd quickadapt-shell
+systemctl --user status quickadaptd quickadapt-shell  # "Loaded:" shows which unit file is in use
+systemctl --user cat quickadapt-shell | grep ExecStart # which build: a /nix/store path, or your checkout
 journalctl --user -b -u quickadaptd -u quickadapt-shell
 ```
 
