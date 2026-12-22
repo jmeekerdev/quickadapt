@@ -2,6 +2,7 @@
 
 use crate::classify::classify;
 use crate::claude;
+use crate::rules::Rules;
 use crate::model::{BrowserCtx, Snapshot, Window, Workspace};
 use crate::niri::{self, NiriEvent};
 use crate::{paths, server};
@@ -31,6 +32,7 @@ struct Model {
     workspaces: Vec<Workspace>,
     browser: Option<(u64, BrowserCtx)>,
     claude: claude::Tracker,
+    rules: Rules,
 }
 
 impl Model {
@@ -104,7 +106,7 @@ impl Model {
         let focused_claude = focused.as_ref().is_some_and(|f| claude.iter().any(|s| s.window_id == Some(f.id)));
         Snapshot {
             ty: "state",
-            activity: classify(focused.as_ref(), browser.as_ref(), focused_claude),
+            activity: classify(focused.as_ref(), browser.as_ref(), focused_claude, &self.rules),
             focused,
             browser,
             workspaces,
@@ -139,7 +141,7 @@ pub async fn run_daemon() -> Result<()> {
 
     let mut sigterm = signal(SignalKind::terminate())?;
     let mut sigint = signal(SignalKind::interrupt())?;
-    let mut model = Model::default();
+    let mut model = Model { rules: Rules::load(paths::config_dir().join("rules.json")), ..Default::default() };
     eprintln!("quickadaptd: listening on {}", dir.display());
 
     loop {
@@ -161,7 +163,10 @@ pub async fn run_daemon() -> Result<()> {
                 continue;
             }
             Event::ClaudeHook(v) => model.claude.apply(&v),
-            Event::Tick => model.claude.prune(),
+            Event::Tick => {
+                model.claude.prune();
+                model.rules.refresh();
+            }
         }
         let json = serde_json::to_string(&model.snapshot())?;
         state_tx.send_if_modified(|cur| {

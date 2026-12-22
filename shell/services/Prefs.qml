@@ -71,13 +71,13 @@ Singleton {
 
     // The settings window.
     property bool open: false
-    property string page: "layouts"     // layouts | notifications | appearance
+    property string page: "layouts"     // layouts | rules | notifications | appearance
     onOpenChanged: if (!open) ShellLayout.previewKind = ""
 
     IpcHandler {
         target: "settings"
         function toggle(): void { root.open = !root.open; }
-        // Open on a page: layouts, notifications or appearance.
+        // Open on a page: layouts, rules, notifications or appearance.
         function openPage(page: string): void { if (page) root.page = page; root.open = true; }
         function get(): string { return JSON.stringify(root.cfg); }
         // Set one key to a JSON value (or "null" to reset it), e.g. set hold '["video"]'.

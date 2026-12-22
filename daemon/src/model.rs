@@ -49,7 +49,7 @@ pub struct BrowserCtx {
     pub muted: bool,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
     Idle,
@@ -71,11 +71,14 @@ pub struct Activity {
     pub label: String,
     /// Longer context, e.g. the video or window title.
     pub detail: Option<String>,
+    /// Index of the user rule (rules.json) that matched, if one did.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rule: Option<usize>,
 }
 
 impl Activity {
     pub fn new(kind: Kind, label: impl Into<String>, detail: Option<String>) -> Self {
-        Self { kind, label: label.into(), detail }
+        Self { kind, label: label.into(), detail, rule: None }
     }
 }
 

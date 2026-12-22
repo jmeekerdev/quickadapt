@@ -2,6 +2,7 @@
 
 use crate::model::{Activity, BrowserCtx, Kind, Window};
 use crate::procs::{self, ClaudeInTerminal};
+use crate::rules::{Rules, Subject};
 
 const TERMINALS: &[&str] = &[
     "kitty",
@@ -17,7 +18,14 @@ const TERMINALS: &[&str] = &[
 const BROWSERS: &[&str] = &["firefox", "org.mozilla.firefox", "firefox-esr", "librewolf"];
 
 /// `has_claude_session`: a hook-reported Claude Code session lives in this window.
-pub fn classify(focused: Option<&Window>, browser: Option<&BrowserCtx>, has_claude_session: bool) -> Activity {
+/// `rules`: the user's own rules, checked before the built-in ones (but after
+/// a Claude session, which always wins in its window).
+pub fn classify(
+    focused: Option<&Window>,
+    browser: Option<&BrowserCtx>,
+    has_claude_session: bool,
+    rules: &Rules,
+) -> Activity {
     let Some(w) = focused else {
         return Activity::new(Kind::Idle, "Desktop", None);
     };
@@ -26,6 +34,20 @@ pub fn classify(focused: Option<&Window>, browser: Option<&BrowserCtx>, has_clau
 
     if has_claude_session && !BROWSERS.contains(&app.as_str()) {
         return Activity::new(Kind::Claude, "Claude Code", title);
+    }
+
+    let is_browser = BROWSERS.contains(&app.as_str());
+    let url = browser.filter(|_| is_browser).and_then(|b| b.url.as_deref());
+    let host = url.and_then(host_of);
+    let path = url.and_then(path_of);
+    let subject = Subject {
+        app: &app,
+        title: title.as_deref(),
+        site: is_browser.then(|| (host.as_deref().unwrap_or(""), path.as_deref().unwrap_or("/"))),
+        tab_title: browser.filter(|_| is_browser).and_then(|b| b.title.as_deref()),
+    };
+    if let Some(a) = rules.classify(&subject) {
+        return a;
     }
 
     if app == "claude" || app.starts_with("claude-") || app == "com.anthropic.claude" {
@@ -134,7 +156,7 @@ mod tests {
     fn ff(url: &str) -> Activity {
         let w = Window { id: 1, app_id: Some("firefox".into()), ..Default::default() };
         let b = BrowserCtx { url: Some(url.into()), ..Default::default() };
-        classify(Some(&w), Some(&b), false)
+        classify(Some(&w), Some(&b), false, &Rules::default())
     }
 
     #[test]
@@ -153,8 +175,22 @@ mod tests {
 
     #[test]
     fn idle_and_apps() {
-        assert_eq!(classify(None, None, false).kind, Kind::Idle);
+        assert_eq!(classify(None, None, false, &Rules::default()).kind, Kind::Idle);
         let w = Window { id: 1, app_id: Some("mpv".into()), ..Default::default() };
-        assert_eq!(classify(Some(&w), None, false).kind, Kind::Video);
+        assert_eq!(classify(Some(&w), None, false, &Rules::default()).kind, Kind::Video);
+    }
+
+    #[test]
+    fn user_rules_first() {
+        let rules = Rules::parse(
+            r#"[{"match":"app","pattern":"mpv","kind":"chat"},{"match":"site","pattern":"youtube.com","kind":"coding"}]"#,
+        );
+        let mpv = Window { id: 1, app_id: Some("mpv".into()), ..Default::default() };
+        assert_eq!(classify(Some(&mpv), None, false, &rules).kind, Kind::Chat);
+        // A Claude session in the window still wins.
+        assert_eq!(classify(Some(&mpv), None, true, &rules).kind, Kind::Claude);
+        let w = Window { id: 2, app_id: Some("firefox".into()), ..Default::default() };
+        let b = BrowserCtx { url: Some("https://www.youtube.com/watch".into()), ..Default::default() };
+        assert_eq!(classify(Some(&w), Some(&b), false, &rules).kind, Kind::Coding);
     }
 }

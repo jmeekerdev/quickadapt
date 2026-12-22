@@ -184,7 +184,7 @@ ColumnLayout {
     Item { Layout.fillHeight: true }
 
     // Emitted when the path field is done, so the window can take focus back
-    // (Esc and Ctrl+1..3 live there).
+    // (Esc and Ctrl+1..4 live there).
     signal finished()
     // The field follows outside changes too (IPC, Clear), not only typing.
     Connections {

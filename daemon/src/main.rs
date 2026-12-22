@@ -1,5 +1,6 @@
 mod claude;
 mod classify;
+mod rules;
 mod core;
 mod model;
 mod native_host;

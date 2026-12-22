@@ -16,3 +16,12 @@ pub fn shell_socket() -> PathBuf {
 pub fn browser_socket() -> PathBuf {
     runtime_dir().join("browser.sock")
 }
+
+/// User config: `$XDG_CONFIG_HOME/quickadapt`, shared with the shell.
+pub fn config_dir() -> PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+        .unwrap_or_else(std::env::temp_dir)
+        .join("quickadapt")
+}

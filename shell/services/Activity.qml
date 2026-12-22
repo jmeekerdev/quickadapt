@@ -12,6 +12,7 @@ Singleton {
     property string kind: "idle"
     property string label: "Desktop"
     property string detail: ""
+    property int rule: -1           // index of the user rule that matched (Rules.list), or -1
     property var focused: null
     property var browser: null
     property var workspaces: []
@@ -60,6 +61,7 @@ Singleton {
         root.kind = msg.activity.kind;
         root.label = msg.activity.label;
         root.detail = msg.activity.detail || "";
+        root.rule = msg.activity.rule ?? -1;
         root.focused = msg.focused;
         root.browser = msg.browser;
     }

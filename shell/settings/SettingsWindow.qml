@@ -5,9 +5,10 @@ import QtQuick.Layouts
 import "../services"
 import "../widgets"
 
-// Settings: per-activity layouts, notification holding and Do Not Disturb,
-// colours and wallpaper. Everything applies as you change it and is saved to
-// ~/.config/quickadapt/{layouts,settings}.json. Esc or click outside closes.
+// Settings: per-activity layouts, activity rules, notification holding and Do
+// Not Disturb, colours and wallpaper. Everything applies as you change it and
+// is saved to ~/.config/quickadapt/{layouts,rules,settings}.json. Esc or click
+// outside closes.
 PanelWindow {
     id: win
     screen: Activity.focusedScreen
@@ -21,10 +22,12 @@ PanelWindow {
 
     readonly property var pages: [
         { key: "layouts", label: "Layouts", icon: "dashboard", hint: "Bar and dock per activity" },
+        { key: "rules", label: "Activity rules", icon: "rule", hint: "What counts as which activity" },
         { key: "notifications", label: "Notifications", icon: "notifications", hint: "Holding and Do Not Disturb" },
         { key: "appearance", label: "Appearance", icon: "palette", hint: "Colours and wallpaper" }
     ]
     property color tint: Prefs.page === "layouts" ? layouts.tint
+                                : Prefs.page === "rules" ? rules.tint
                                 : Prefs.page === "notifications" ? notifications.tint : appearance.tint
     Behavior on tint { ColorAnimation { duration: 300 } }
 
@@ -73,7 +76,7 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: Prefs.open = false
         Keys.onPressed: e => {
-            if (e.modifiers & Qt.ControlModifier && e.key >= Qt.Key_1 && e.key <= Qt.Key_3) {
+            if (e.modifiers & Qt.ControlModifier && e.key >= Qt.Key_1 && e.key < Qt.Key_1 + win.pages.length) {
                 Prefs.page = win.pages[e.key - Qt.Key_1].key;
                 e.accepted = true;
             }
@@ -192,6 +195,11 @@ PanelWindow {
                     id: layouts
                     anchors { fill: parent; margins: 20; rightMargin: 44 }
                     visible: Prefs.page === "layouts"
+                }
+                RulesPage {
+                    id: rules
+                    anchors { fill: parent; margins: 22; rightMargin: 44 }
+                    visible: Prefs.page === "rules"
                 }
                 NotificationsPage {
                     id: notifications
