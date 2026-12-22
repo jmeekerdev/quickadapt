@@ -102,6 +102,16 @@ pub struct ClaudeSession {
     pub window_id: Option<u64>,
     /// Unix seconds when `state` last changed.
     pub since: u64,
+    /// Recent prompts, newest first.
+    pub prompts: Vec<ClaudePrompt>,
+    /// Recent tool calls, newest first.
+    pub tools: Vec<ClaudeTool>,
+    /// When the current (or last) turn began, and how many tools it has run.
+    pub turn_start: Option<u64>,
+    pub turn_tools: u32,
+    /// Seconds spent blocked on the user in finished waits (add `now - since`
+    /// while `state` is waiting).
+    pub waited: u64,
     #[serde(skip)]
     pub claude_pid: Option<i32>,
     #[serde(skip)]
@@ -118,4 +128,19 @@ pub struct Snapshot {
     pub browser: Option<BrowserCtx>,
     pub workspaces: Vec<Workspace>,
     pub claude: Vec<ClaudeSession>,
+}
+
+/// A prompt the user sent, trimmed to its first line.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ClaudePrompt {
+    pub text: String,
+    pub at: u64,
+}
+
+/// A finished tool call: its name and a short target (file, command, pattern).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ClaudeTool {
+    pub tool: String,
+    pub target: Option<String>,
+    pub at: u64,
 }

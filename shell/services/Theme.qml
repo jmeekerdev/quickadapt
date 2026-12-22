@@ -24,6 +24,7 @@ Singleton {
     readonly property color brightness2: "#ffd479"
 
     readonly property string font: "Inter"
+    readonly property string monoFont: "monospace"
     readonly property string iconFont: "Material Symbols Rounded"
 
     // Bar geometry: a floating, rounded island with room around it for a glow.
