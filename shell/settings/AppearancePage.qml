@@ -179,6 +179,21 @@ ColumnLayout {
         }
     }
 
+    Field {
+        title: "Terminal colours"
+        hint: Prefs.termColors ? "Each kitty or Alacritty window in its own activity's colours. kitty needs remote control on (see the README)"
+                               : "Left to the terminal's config"
+        Segmented {
+            tint: page.tint
+            value: Prefs.termColors
+            options: [
+                { value: false, label: "Terminal's own" },
+                { value: true, label: "Activity colours", icon: "terminal" }
+            ]
+            onPicked: v => Prefs.set("termColors", v ? true : undefined)
+        }
+    }
+
     Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.hairline }
 
     SectionTitle { text: "Wallpaper" }

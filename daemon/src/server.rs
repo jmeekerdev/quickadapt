@@ -60,6 +60,8 @@ pub async fn serve_shell(listener: UnixListener, state: watch::Sender<String>, t
                                 let _ = tx.send(Event::BrowserCommand(v)).await;
                             } else if v["type"] == "claude-hook" {
                                 let _ = tx.send(Event::ClaudeHook(v)).await;
+                            } else if v["type"] == "term-colors" {
+                                let _ = tx.send(Event::TermColors(v)).await;
                             }
                         }
                         _ => break,

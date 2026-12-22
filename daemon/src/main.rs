@@ -9,6 +9,7 @@ mod paths;
 mod procs;
 mod server;
 mod side;
+mod termcolors;
 
 use anyhow::{bail, Context, Result};
 use std::path::Path;

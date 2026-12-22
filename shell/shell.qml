@@ -19,6 +19,7 @@ ShellRoot {
     // Singletons start on first use; this one has nothing on screen to start it.
     readonly property string appTheme: AppTheme.mode
     readonly property bool niriColors: NiriColors.enabled
+    readonly property bool termColors: TermColors.enabled
 
     // Wallpaper, and its darker copy for the overview backdrop.
     Variants {

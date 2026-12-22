@@ -232,6 +232,27 @@ Turned back off, the file is left holding only a comment, so the include still
 loads and `config.kdl`'s colours apply. The ring's width and the inactive
 colour stay in `config.kdl`.
 
+### Terminals in their activity's colours
+
+Settings › Appearance › Terminal colours › Activity colours gives each kitty
+and Alacritty window its own activity's look: the background tinted toward
+the activity's colour at a slight transparency (`termOpacity` in
+`settings.json`, default 0.92), and the cursor and selection in that colour.
+The cursor turns red while Claude waits for you in that window. The 16 ANSI
+colours are left alone. The daemon changes a window only when its activity
+changes, and puts the terminal's own colours back when this is turned off.
+
+Alacritty needs nothing more. kitty needs remote control on, in `kitty.conf`
+(then open new kitty windows):
+
+    allow_remote_control socket-only
+    listen_on unix:@kitty
+    dynamic_background_opacity yes
+
+`socket-only` takes commands only from the socket (programs of your own user),
+never from text printed in the terminal. kitty adds its PID to the socket
+name, which is how the daemon finds the right window.
+
 ## Launcher
 
 Click the activity badge, or press `Mod+D` (see Key bindings). Apps are ranked by how often and how recently you use them

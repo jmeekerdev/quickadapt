@@ -3,9 +3,9 @@
 use crate::classify::classify;
 use crate::claude;
 use crate::rules::Rules;
-use crate::model::{BrowserCtx, Snapshot, Window, Workspace};
+use crate::model::{BrowserCtx, ClaudeState, Snapshot, Window, Workspace};
 use crate::niri::{self, NiriEvent};
-use crate::{paths, server, side};
+use crate::{paths, server, side, termcolors};
 use anyhow::{Context, Result};
 use std::collections::HashMap;
 use std::time::Duration;
@@ -21,6 +21,8 @@ pub enum Event {
     BrowserCommand(serde_json::Value),
     /// A Claude Code hook event (see claude.rs).
     ClaudeHook(serde_json::Value),
+    /// The terminal palette from the shell (see termcolors.rs).
+    TermColors(serde_json::Value),
     /// Periodic re-check for things without events (e.g. Claude started in a terminal).
     Tick,
 }
@@ -36,6 +38,7 @@ struct Model {
     outputs: HashMap<String, f64>,
     sides: side::Tracker,
     focus_side: Option<&'static str>,
+    terms: termcolors::Tracker,
 }
 
 impl Model {
@@ -115,6 +118,27 @@ impl Model {
         self.workspaces.iter().any(|w| w.is_focused && Some(w.id) == win.workspace_id)
     }
 
+    /// Give each kitty/Alacritty window its activity's colours.
+    fn update_terms(&mut self) {
+        if !self.terms.active() {
+            return;
+        }
+        let windows: Vec<&Window> = self.windows.values().collect();
+        let sessions = self.claude.sessions(&windows);
+        let wins: Vec<termcolors::TermWindow> = windows
+            .iter()
+            .filter_map(|w| {
+                let term = termcolors::term_of(w.app_id.as_deref())?;
+                let pid = w.pid?;
+                let here: Vec<_> = sessions.iter().filter(|s| s.window_id == Some(w.id)).collect();
+                let kind = classify(Some(w), None, !here.is_empty(), &self.rules).kind;
+                let waiting = here.iter().any(|s| s.state == ClaudeState::Waiting);
+                Some(termcolors::TermWindow { id: w.id, pid, term, kind, waiting })
+            })
+            .collect();
+        self.terms.update(&wins);
+    }
+
     fn snapshot(&self) -> Snapshot {
         let focused = self.focused.and_then(|id| self.windows.get(&id)).cloned().map(|mut w| {
             w.is_focused = true;
@@ -165,6 +189,7 @@ pub async fn run_daemon() -> Result<()> {
     let mut sigterm = signal(SignalKind::terminate())?;
     let mut sigint = signal(SignalKind::interrupt())?;
     let mut model = Model { rules: Rules::load(paths::config_dir().join("rules.json")), ..Default::default() };
+    model.terms.spawn_worker();
     eprintln!("quickadaptd: listening on {}", dir.display());
 
     loop {
@@ -173,8 +198,21 @@ pub async fn run_daemon() -> Result<()> {
             _ = sigterm.recv() => break,
             _ = sigint.recv() => break,
         };
+        // Terminal colours follow window titles, Claude sessions and the
+        // palette; focus and layout changes don't need the /proc scan.
+        let terms = matches!(
+            ev,
+            Event::Tick
+                | Event::ClaudeHook(_)
+                | Event::TermColors(_)
+                | Event::Niri(NiriEvent::Windows(_) | NiriEvent::WindowChanged(_) | NiriEvent::WindowClosed(_))
+        );
         match ev {
             Event::Niri(e) => model.apply(e),
+            Event::TermColors(v) => match serde_json::from_value(v) {
+                Ok(p) => model.terms.configure(p),
+                Err(e) => eprintln!("quickadaptd: term-colors: {e}"),
+            },
             Event::Browser { conn, ctx } => model.browser = Some((conn, ctx)),
             Event::BrowserGone { conn } => {
                 if model.browser.as_ref().is_some_and(|(c, _)| *c == conn) {
@@ -190,6 +228,9 @@ pub async fn run_daemon() -> Result<()> {
                 model.claude.prune();
                 model.rules.refresh();
             }
+        }
+        if terms {
+            model.update_terms();
         }
         let json = serde_json::to_string(&model.snapshot())?;
         state_tx.send_if_modified(|cur| {
