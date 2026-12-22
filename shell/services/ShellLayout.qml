@@ -21,7 +21,7 @@ Singleton {
         terminal: { bar: "full", dock: { edge: "right", panel: "dev", rest: "peek" } },
         email:    { bar: "full", dock: { edge: "left", panel: "inbox", rest: "peek" } },
         chat:     { bar: "full", dock: { edge: "left", panel: "inbox", rest: "peek" } },
-        video:    { bar: "autohide", dock: { edge: "right", panel: "media", rest: "peek" } },
+        video:    { bar: "full", dock: { edge: "right", panel: "media", rest: "peek" } },
         meeting:  { bar: "full", dock: { edge: "right", panel: "meeting", rest: "rail" } },
         browsing: { bar: "full", dock: { edge: "left", panel: "browse", rest: "peek" } }
     })

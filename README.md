@@ -240,14 +240,16 @@ pinned entries.
 ## Layouts
 
 The screen layout follows the activity too. Some activities put a side dock on
-one edge of the screen, and video tucks the bar away:
+one edge of the screen. The bar stays up everywhere by default; a fullscreen
+window (a fullscreen video, say) covers it, and `autohide` tucks it away
+entirely:
 
 | Activity | Bar | Dock |
 |---|---|---|
 | Claude | full | right rail: every session, the ones that need you first |
 | coding, terminal | full | right peek: CPU and memory graphs, temperature, Claude sessions |
 | email, chat | full | left peek: date, month calendar, recent notifications |
-| video | auto-hide | right peek: now playing, seek, transport, volume |
+| video | full | right peek: now playing, seek, transport, volume |
 | call (the call window focused) | full | right rail: call timer, big mute button, mic and output volume, what's being captured, held notifications |
 | browsing | full | left peek: the current tab (copy its link, or as Markdown) and recent clipboard entries |
 | anything else | full | none |

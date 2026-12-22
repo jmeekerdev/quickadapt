@@ -149,7 +149,7 @@ RowLayout {
 
         Field {
             title: "Top bar"
-            hint: page.profile.bar === "autohide" ? "Slides away; touch the top edge to bring it back" : "Always on screen"
+            hint: page.profile.bar === "autohide" ? "Slides away; touch the top edge to bring it back" : "Always on screen; fullscreen windows cover it"
             Segmented {
                 tint: page.tint
                 value: page.profile.bar

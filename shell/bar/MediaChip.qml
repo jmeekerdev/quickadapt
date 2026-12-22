@@ -13,7 +13,7 @@ Rectangle {
     property var accent
 
     readonly property bool redundant: Activity.kind === "video" && Media.fromBrowser
-    readonly property bool hovered: area.containsMouse || prev.hovered || next.hovered
+    readonly property bool hovered: hover.hovered
     visible: Media.active && !redundant
 
     implicitHeight: 28
@@ -25,6 +25,10 @@ Rectangle {
     border.color: Media.playing ? Theme.alpha(accent.a1, 0.35) : Theme.hairline
     Behavior on color { ColorAnimation { duration: 120 } }
     Behavior on implicitWidth { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+    // A handler, not the MouseArea: the styled title takes hover events itself
+    // (for links), which would make the area below it lose containsMouse.
+    HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
 
     MouseArea {
         id: area
