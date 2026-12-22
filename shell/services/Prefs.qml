@@ -8,7 +8,8 @@ pragma Singleton
 //     "accents": { "claude": ["#d97757", "#f0a35e"] },    // per-activity colour pair
 //     "appTheme": "auto",                      // apps' light/dark: system | dark | light | auto
 //     "darkSchedule": { "from": "19:00", "to": "07:00" },   // when "auto" is dark
-//     "clock24": false }                       // 12-hour clock (default: 24-hour)
+//     "clock24": false,                        // 12-hour clock (default: 24-hour)
+//     "niriColors": true }                     // niri's focus ring follows the activity
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -39,6 +40,7 @@ Singleton {
     readonly property string appTheme: ["dark", "light", "auto"].indexOf(cfg.appTheme) !== -1 ? cfg.appTheme : "system"
     readonly property var darkSchedule: Object.assign({ from: "19:00", to: "07:00" }, cfg.darkSchedule || {})
     readonly property bool clock24: cfg.clock24 !== false
+    readonly property bool niriColors: cfg.niriColors === true
     // The Qt time format for the chosen clock.
     readonly property string timeFormat: clock24 ? "HH:mm" : "h:mm AP"
     // The time without AM/PM, for big clocks. ("h" alone would be 24-hour:

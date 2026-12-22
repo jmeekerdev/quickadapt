@@ -219,6 +219,19 @@ and include it:
 They call `bin/qa <target> <function>`, a small wrapper around `qs ipc call` for
 the running shell; run `bin/qa` alone to list every target and function.
 
+### Focus ring in the activity's colours
+
+Settings › Appearance › Window focus ring › Activity colours makes the shell
+write `~/.config/niri/quickadapt-colors.kdl` with a focus-ring gradient from the
+current activity's colour pair, red while Claude waits for you. niri reloads it
+on each change. Include it last, so it wins over `config.kdl`'s own colours:
+
+    echo 'include "quickadapt-colors.kdl"' >> ~/.config/niri/config.kdl
+
+Turned back off, the file is left holding only a comment, so the include still
+loads and `config.kdl`'s colours apply. The ring's width and the inactive
+colour stay in `config.kdl`.
+
 ## Launcher
 
 Click the activity badge, or press `Mod+D` (see Key bindings). Apps are ranked by how often and how recently you use them

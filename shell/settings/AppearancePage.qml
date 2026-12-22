@@ -164,6 +164,21 @@ ColumnLayout {
         }
     }
 
+    Field {
+        title: "Window focus ring"
+        hint: Prefs.niriColors ? "In the activity's colours. niri's config.kdl needs include \"quickadapt-colors.kdl\" at the end"
+                               : "Left to niri's config"
+        Segmented {
+            tint: page.tint
+            value: Prefs.niriColors
+            options: [
+                { value: false, label: "niri's own" },
+                { value: true, label: "Activity colours", icon: "palette" }
+            ]
+            onPicked: v => Prefs.set("niriColors", v ? true : undefined)
+        }
+    }
+
     Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.hairline }
 
     SectionTitle { text: "Wallpaper" }
