@@ -73,11 +73,13 @@ PanelWindow {
         id: hitArea
         width: parent.width
         height: bar.revealed ? Theme.barHeight : Math.max(4, bar.t)
-        HoverHandler {
-            onHoveredChanged: {
-                if (hovered) { hideDelay.stop(); showDelay.restart(); }
-                else { showDelay.stop(); hideDelay.restart(); }
-            }
+    }
+    // On the window, not hitArea: the bar's buttons take hover themselves and
+    // would read as the pointer leaving. Input only arrives inside the mask.
+    HoverHandler {
+        onHoveredChanged: {
+            if (hovered) { hideDelay.stop(); showDelay.restart(); }
+            else { showDelay.stop(); hideDelay.restart(); }
         }
     }
     Timer { id: showDelay; interval: 120; onTriggered: bar.hoverReveal = true }

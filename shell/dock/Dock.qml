@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import QtQuick.Effects
 import "../services"
 import "../widgets"
 import "../bar"
@@ -103,7 +104,7 @@ PanelWindow {
     readonly property real endGap: 2 * Theme.frameRadius + 15
     readonly property real innerMid: (innerTop + innerBottom) / 2
     readonly property real openLen: innerBottom - innerTop - 2 * endGap
-    readonly property real wantDepth: !active || moving ? 0 : open ? panelW : rail ? railW : 7
+    readonly property real wantDepth: !active || moving ? 0 : open ? panelW : rail ? railW : 11
     // Pinned, it is the frame's whole side arm, merged into both corners.
     readonly property bool pinnedHere: active && open && ShellLayout.pinned
     readonly property real wantLen: pinnedHere ? innerBottom - innerTop : open ? openLen : rail ? railLen : peekLen
@@ -117,18 +118,20 @@ PanelWindow {
     Item {
         id: hit
         readonly property real reach: dock.open ? dock.inset + dock.panelW
-                                    : dock.rail ? dock.inset + dock.railW : dock.inset + 6
+                                    : dock.rail ? dock.inset + dock.railW : dock.inset + 11
         x: dock.ex(0, reach)
         width: dock.active ? reach : 0
         y: dock.open ? 0 : dock.innerMid - dock.wantLen / 2 - 20
         height: dock.open ? dock.height : dock.wantLen + 40
-
-        HoverHandler {
-            id: hover
-            onHoveredChanged: {
-                if (hovered) { closeDelay.stop(); openDelay.restart(); }
-                else { openDelay.stop(); closeDelay.restart(); }
-            }
+    }
+    // Hover over the whole window, so the panel's own buttons and cards
+    // (which take hover themselves) don't read as the pointer leaving. Input
+    // only arrives inside `hit` (the mask), so this is hovering `hit`.
+    HoverHandler {
+        id: hover
+        onHoveredChanged: {
+            if (hovered && !dock.catching) { closeDelay.stop(); openDelay.restart(); }
+            else { openDelay.stop(); closeDelay.restart(); }
         }
     }
     // Everything outside the panel while catching.
@@ -172,29 +175,49 @@ PanelWindow {
         width: d
         y: blob.start
         height: blob.length
-        clip: true
+        // The peek strip's glow spills past the nub; panels stay inside it.
+        clip: dock.open || dock.rail || d > 20
 
         // Peek: a glowing line along the nub. Breathes while Claude works,
-        // pulses red when it needs you.
-        Rectangle {
+        // pulses red when it needs you; a soft glow swells with it.
+        Item {
             id: strip
-            width: 3
-            height: parent.height - 16
+            width: 5
+            height: parent.height - 18
             anchors.centerIn: parent
-            radius: 1.5
             visible: !dock.rail
-            opacity: dock.active && !dock.open ? 0.75 : 0
+            opacity: dock.active && !dock.open ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.calmMs } }
-            gradient: Gradient {
-                GradientStop { position: 0; color: dock.claudeWaiting ? Theme.danger : dock.tint }
-                GradientStop { position: 1; color: dock.claudeWaiting ? Theme.danger : dock.tint2 }
-            }
-            SequentialAnimation on opacity {
+
+            readonly property color c1: dock.claudeWaiting ? Theme.danger : dock.tint
+            readonly property color c2: dock.claudeWaiting ? Theme.danger : dock.tint2
+            // How lit it is: 0.8 at rest, swinging between 0.3 and 1 while pulsing.
+            property real level: 0.8
+            SequentialAnimation on level {
                 running: strip.visible && !dock.open
                          && (dock.claudeWaiting || Activity.claude.some(s => s.state === "working"))
                 loops: Animation.Infinite
                 NumberAnimation { to: 1.0; duration: dock.claudeWaiting ? 500 : 1400; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0.35; duration: dock.claudeWaiting ? 500 : 1400; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0.3; duration: dock.claudeWaiting ? 500 : 1400; easing.type: Easing.InOutSine }
+                onRunningChanged: if (!running) strip.level = 0.8
+            }
+
+            RectangularShadow {
+                anchors.fill: parent
+                radius: width / 2
+                blur: 14
+                spread: 1
+                color: strip.c1
+                opacity: Math.max(0, strip.level - 0.25) * 1.1
+            }
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                opacity: 0.35 + 0.65 * strip.level
+                gradient: Gradient {
+                    GradientStop { position: 0; color: strip.c1 }
+                    GradientStop { position: 1; color: strip.c2 }
+                }
             }
         }
 
