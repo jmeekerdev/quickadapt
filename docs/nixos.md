@@ -37,6 +37,9 @@ module holds your system settings. [greetd](https://sr.ht/~kennylevinsen/greetd/
 is a small login daemon, and tuigreet is its text-mode greeter. It's the usual
 choice for a compositor-only system like this one:
 
+If you use the NixOS module (step 2, option c), `greeter.enable = true` does all
+of this for you. Skip ahead.
+
 ```nix
 { config, pkgs, ... }:
 {
@@ -130,78 +133,87 @@ Use the `programs.quickadapt` module. It installs the packages and the two
 units, and can also write the Claude Code hooks and niri key bindings. See
 [Installing with Home Manager](../README.md#installing-with-home-manager).
 
-### c. The system configuration, without Home Manager
+### c. The NixOS module, without Home Manager
 
-Install the package and declare the user services in your NixOS configuration.
-With a flake-based configuration, add the input first:
+The flake exports a NixOS module, `programs.quickadapt`. It does the following:
+
+- Installs `quickadaptd`, `quickadapt`, `qa` and `quickadapt-claude-hooks`.
+- Declares the two user services.
+- Installs Firefox through `programs.firefox`, with the native-messaging host.
+- Turns on `programs.niri`.
+- With `greeter.enable`, also does all of step 1's greetd setup.
+
+**Configs without flakes:** copy [`nix/quickadapt.nix`](../nix/quickadapt.nix)
+next to `configuration.nix` and import it:
+
+```sh
+sudo cp nix/quickadapt.nix /etc/nixos/    # or: sudo curl -o /etc/nixos/quickadapt.nix https://raw.githubusercontent.com/jmeekerdev/quickadapt/main/nix/quickadapt.nix
+```
+
+```nix
+# configuration.nix
+imports = [ ./hardware-configuration.nix ./quickadapt.nix ];
+nix.settings.experimental-features = [ "nix-command" "flakes" ];
+```
+
+The file fetches the flake with `builtins.getFlake` and imports its module. Its
+comments list each setting, so edit it there. It fetches the newest commit,
+which Nix re-checks about once an hour. To pin a version, add a commit hash:
+`github:jmeekerdev/quickadapt/<commit>`.
+
+**Flake configs:** add the input and import the module:
 
 ```nix
 # flake.nix
 inputs.quickadapt.url = "github:jmeekerdev/quickadapt";
-# ...and pass it to your modules:
+
+# outputs = { nixpkgs, quickadapt, ... }:
 nixosConfigurations.<host> = nixpkgs.lib.nixosSystem {
-  specialArgs = { inherit inputs; };
-  modules = [ ./configuration.nix ];
+  modules = [
+    ./configuration.nix
+    quickadapt.nixosModules.default
+    { programs.quickadapt = { enable = true; greeter.enable = true; }; }
+  ];
 };
 ```
 
-If your configuration isn't a flake, drop the `inputs` argument and fetch the
-flake directly in `configuration.nix`. This needs `nix-command` and `flakes`
-in `nix.settings.experimental-features`:
+| Option | Default | |
+| --- | --- | --- |
+| `enable` | `false` | Everything below. Also sets `programs.niri.enable` (`mkDefault`). |
+| `package` | the flake's | The quickAdapt package. |
+| `systemd.enable` | `true` | The daemon and shell as user services on `graphical-session.target`. |
+| `firefox.nativeMessagingHost` | `true` | `programs.firefox` with the native-messaging host. |
+| `greeter.enable` | `false` | greetd + tuigreet on tty1, running `niri-session`, with gnome-keyring unlocked at login. |
+| `greeter.autologinUser` | `null` | Log this user in at boot without the greeter. |
 
-```nix
-let quickadapt = builtins.getFlake "github:jmeekerdev/quickadapt"; in
+A system configuration can't write files in your home directory, so these
+steps are once per user:
+
+```sh
+quickadapt-claude-hooks          # add the Claude Code hooks, pointing at /run/current-system/sw/bin/quickadaptd
+ln -s /run/current-system/sw/share/quickadapt/niri/quickadapt.kdl ~/.config/niri/
+#   then add `include "quickadapt.kdl"` to ~/.config/niri/config.kdl
 ```
 
-Then add the module itself. With a non-flake configuration, write
-`quickadapt.packages` in place of `inputs.quickadapt.packages`:
+Remove any `firefox` from your user packages: the Firefox earlier on PATH is
+the one that runs, and only the `programs.firefox` one can reach the daemon.
 
-```nix
-{ config, pkgs, inputs, ... }:
-let
-  qa = inputs.quickadapt.packages.${pkgs.stdenv.hostPlatform.system}.default;
+The user services exist for every user on the machine, but they only run in a
+session that starts `graphical-session.target`. If someone else uses a
+different desktop that also starts it, use (a) or (b) for your own account
+instead.
 
-  # Same settings as scripts/install-units.sh and the Home Manager module.
-  sessionUnit = {
-    partOf = [ "graphical-session.target" ];
-    requisite = [ "graphical-session.target" ];
-    wantedBy = [ "graphical-session.target" ];
-    # NixOS units get a minimal PATH by default. Keep the one niri-session
-    # imported, so apps the launcher starts find their programs.
-    enableDefaultPath = false;
-    serviceConfig = { Restart = "on-failure"; RestartSec = 1; };
-  };
-in
-{
-  environment.systemPackages = [ qa ];   # quickadaptd, quickadapt, qa
+**Coming from option (a).** Some leftovers in your home directory take priority
+over the system's copies. Remove them:
 
-  # The Firefox extension's native-messaging host. This needs Firefox to be
-  # installed through programs.firefox; otherwise run
-  # scripts/install-native-host.sh once as your user.
-  programs.firefox.enable = true;
-  programs.firefox.nativeMessagingHosts.packages = [ qa ];
-
-  systemd.user.services.quickadaptd = sessionUnit // {
-    description = "quickAdapt activity daemon";
-    after = [ "graphical-session.target" ];
-    serviceConfig = sessionUnit.serviceConfig // { ExecStart = "${qa}/bin/quickadaptd"; };
-  };
-  systemd.user.services.quickadapt-shell = sessionUnit // {
-    description = "quickAdapt Quickshell shell";
-    after = [ "graphical-session.target" "quickadaptd.service" ];
-    wants = [ "quickadaptd.service" ];
-    serviceConfig = sessionUnit.serviceConfig // { ExecStart = "${qa}/bin/quickadapt"; };
-  };
-}
+```sh
+systemctl --user disable quickadaptd quickadapt-shell
+rm ~/.config/systemd/user/quickadaptd.service ~/.config/systemd/user/quickadapt-shell.service
+rm ~/.mozilla/native-messaging-hosts/quickadapt.json
+rm ~/.config/niri/quickadapt.kdl                    # then link the packaged one as above
+systemctl --user daemon-reload && systemctl --user restart quickadaptd quickadapt-shell
+quickadapt-claude-hooks                             # repoint the hooks off the cargo build
 ```
-
-Units in `systemd.user.services` exist for every user on the machine. Because
-they require `graphical-session.target`, they only run in a graphical session.
-If someone else on the machine uses a different desktop, use options (a) or (b)
-for your own account instead.
-
-For key bindings, include `niri/quickadapt.kdl` from your niri config and
-change its `~/devel/quickAdapt/bin/qa` paths to `qa`, which is now on PATH.
 
 ## 3. Checking it
 
@@ -218,7 +230,7 @@ journalctl --user -b -u quickadaptd -u quickadapt-shell
 | No bar; `graphical-session.target` is inactive | niri was started as `niri` rather than `niri-session`. Check the greeter's `--cmd`. |
 | Units are `inactive (dead)`; the target is active | Units aren't enabled: rerun `install-units.sh`, or check the `wantedBy` lines. |
 | Two bars, or a different bar | Another bar (often waybar) starts from `spawn-at-startup` in `~/.config/niri/config.kdl`; remove it. Or both (a) and (b)/(c) are installed. |
-| Apps from the launcher fail with "not found" | Option (c) without `enableDefaultPath = false`. |
+| Apps from the launcher fail with "not found" | A hand-written NixOS unit for the shell is missing `enableDefaultPath = false` (the module sets it). |
 | Lock screen never accepts the password | `/etc/pam.d/swaylock` is missing. `programs.niri.enable` provides it; or set `security.pam.services.swaylock = {};`. |
 | Boot messages drawn over the greeter | Set `services.greetd.useTextGreeter = true`. |
 

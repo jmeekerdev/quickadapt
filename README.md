@@ -88,12 +88,9 @@ If Home Manager's `programs.firefox` manages the native-hosts directory, turn
 `firefox.nativeMessagingHost` off and add the package to
 `programs.firefox.nativeMessagingHosts` instead.
 
-Without Home Manager, on NixOS:
-
-```nix
-environment.systemPackages = [ quickadapt.packages.${system}.default ];
-programs.firefox.nativeMessagingHosts.packages = [ quickadapt.packages.${system}.quickadaptd ];
-```
+Without Home Manager, on NixOS: use the NixOS module, `nixosModules.default`. For a
+config that isn't a flake, copy [`nix/quickadapt.nix`](nix/quickadapt.nix) into
+`/etc/nixos` and import it. See [docs/nixos.md](docs/nixos.md#c-the-nixos-module-without-home-manager).
 
 Note: once this directory is a git repo, flakes only see files tracked by git,
 so `git add` new files before `nix build`.

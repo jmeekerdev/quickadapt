@@ -21,29 +21,8 @@ let
   } extra;
 
   # Points every quickAdapt hook in ~/.claude/settings.json at this package's
-  # daemon. Only hooks whose command runs `quickadaptd claude-hook` are touched;
-  # everything else in the file is kept as it is.
-  claudeHooks = pkgs.writeShellScript "quickadapt-claude-hooks" ''
-    set -eu
-    f="''${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"
-    if [ -L "$f" ]; then
-      echo "quickadapt: $f is a symlink (managed elsewhere?); not adding hooks" >&2
-      exit 0
-    fi
-    mkdir -p "$(dirname "$f")"
-    [ -s "$f" ] || echo '{}' > "$f"
-    ${pkgs.jq}/bin/jq --arg cmd "${cfg.package}/bin/quickadaptd claude-hook 2>/dev/null || true" '
-      def strip: map(.hooks |= map(select((.command // "") | test("quickadaptd claude-hook") | not)))
-                 | map(select(.hooks | length > 0));
-      def ours($m): (if $m then { matcher: $m } else {} end)
-                    + { hooks: [ { type: "command", command: $cmd, timeout: 2 } ] };
-      .hooks = (.hooks // {})
-      | reduce (["SessionStart", null], ["UserPromptSubmit", null], ["PostToolUse", "*"],
-                ["Notification", null], ["Stop", null], ["SessionEnd", null]) as [$e, $m]
-          (.; .hooks[$e] = (((.hooks[$e] // []) | strip) + [ ours($m) ]))
-    ' "$f" > "$f.quickadapt-tmp"
-    if cmp -s "$f" "$f.quickadapt-tmp"; then rm "$f.quickadapt-tmp"; else mv "$f.quickadapt-tmp" "$f"; fi
-  '';
+  # daemon (the flake's quickadapt-claude-hooks script).
+  claudeHooks = "${self.packages.${pkgs.stdenv.hostPlatform.system}.claude-hooks}/bin/quickadapt-claude-hooks ${cfg.package}/bin/quickadaptd";
 in
 {
   options.programs.quickadapt = {
