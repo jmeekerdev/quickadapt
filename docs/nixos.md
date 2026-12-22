@@ -157,9 +157,18 @@ nix.settings.experimental-features = [ "nix-command" "flakes" ];
 ```
 
 The file fetches the flake with `builtins.getFlake` and imports its module. Its
-comments list each setting, so edit it there. It fetches the newest commit,
-which Nix re-checks about once an hour. To pin a version, add a commit hash:
-`github:jmeekerdev/quickadapt/<commit>`.
+comments list each setting, so edit it there.
+
+It follows the main branch, but Nix caches what it fetched, so a plain
+rebuild can quietly keep an old commit. To update:
+
+```sh
+sudo nixos-rebuild switch --option tarball-ttl 0   # `--refresh` is ignored by configs that aren't flakes
+systemctl --user restart quickadaptd quickadapt-shell
+```
+
+To pin a version instead, add a commit hash: `github:jmeekerdev/quickadapt/<commit>`.
+Updating then means changing the hash, so a plain rebuild is enough.
 
 **Flake configs:** add the input and import the module:
 
@@ -237,4 +246,6 @@ journalctl --user -b -u quickadaptd -u quickadapt-shell
 
 `nixos-rebuild switch` never restarts niri: doing so would end your session.
 After a rebuild that changes the quickAdapt package, restart only its services:
-`systemctl --user restart quickadaptd quickadapt-shell`.
+`systemctl --user restart quickadaptd quickadapt-shell`. To check you got the
+new build, compare the store path in `systemctl --user cat quickadapt-shell | grep ExecStart`
+before and after.

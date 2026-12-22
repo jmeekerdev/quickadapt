@@ -20,8 +20,13 @@
 { ... }:
 
 let
-  # Fetches the newest commit (re-checked about once an hour). To pin a version,
-  # add a commit hash: "github:jmeekerdev/quickadapt/<commit>".
+  # Follows the main branch, but Nix caches what it fetched, so a plain rebuild
+  # can keep an old commit. To pick up new commits:
+  #   sudo nixos-rebuild switch --option tarball-ttl 0
+  #   systemctl --user restart quickadaptd quickadapt-shell
+  # (`--refresh` does nothing here; it only applies to flake configs.)
+  # To pin a version instead, add a commit hash:
+  #   "github:jmeekerdev/quickadapt/<commit>"
   quickadapt = builtins.getFlake "github:jmeekerdev/quickadapt";
 in
 {
