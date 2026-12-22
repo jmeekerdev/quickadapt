@@ -55,7 +55,10 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickadapt-dock"
-    mask: Region { item: hit; Region { item: catcher } }
+    // A Region takes its item's geometry even when the item is hidden, so the
+    // full-window catcher must leave the mask entirely when not catching, or
+    // it eats every click in the dock's strip.
+    mask: Region { item: hit; Region { item: dock.catching ? catcher : null } }
     WlrLayershell.keyboardFocus: catching ? WlrKeyboardFocus.Exclusive
                                : open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
