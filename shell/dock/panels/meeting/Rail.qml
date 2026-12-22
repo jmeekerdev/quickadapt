@@ -21,7 +21,7 @@ Column {
         visible: Privacy.hasMic
         Rectangle {
             anchors.fill: parent; radius: 18
-            color: Privacy.micMuted ? Theme.alpha(Theme.danger, 0.22) : Theme.alpha(Theme.accent("meeting"), 0.18)
+            color: Theme.alpha(Privacy.micMuted ? Theme.danger : Theme.accent("meeting"), micArea.containsMouse ? 0.32 : Privacy.micMuted ? 0.22 : 0.18)
             border.width: 1
             border.color: Privacy.micMuted ? Theme.alpha(Theme.danger, 0.6) : Theme.alpha(Theme.accent("meeting"), 0.45)
         }
@@ -31,7 +31,7 @@ Column {
             fill: 1; size: 19
             color: Privacy.micMuted ? Theme.danger : Theme.accent("meeting")
         }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Privacy.toggleMic() }
+        MouseArea { id: micArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Privacy.toggleMic() }
     }
     Repeater {
         model: [{ icon: "videocam", on: Privacy.cameraLive }, { icon: "screen_share", on: Privacy.screenLive }]

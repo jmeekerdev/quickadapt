@@ -120,7 +120,7 @@ Singleton {
         if (held.length === 0) return;
         const recent = held.slice(-replayMax);
         const rest = held.length - recent.length;
-        if (rest > 0) addPopup({ summary: rest, during: heldDuring, apps: breakdown(held) });
+        if (rest > 0) addPopup({ summary: rest, during: heldDuring, apps: breakdown(held.slice(0, rest)) });
         for (const n of recent) popNotif(n);
         held = [];
     }

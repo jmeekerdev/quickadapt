@@ -23,10 +23,13 @@ PanelWindow {
 
     // Submenu trail; the last entry is the menu on screen.
     property var stack: []
-    readonly property var current: stack.length ? stack[stack.length - 1] : (Tray.item ? Tray.item.menu : null)
+    // The item being drawn: kept through the fade-out after Tray.close(), so
+    // the menu doesn't empty and collapse while it disappears.
+    property var shownItem: null
+    readonly property var current: stack.length ? stack[stack.length - 1] : (shownItem ? shownItem.menu : null)
     Connections {
         target: Tray
-        function onItemChanged() { win.stack = []; }
+        function onItemChanged() { if (Tray.item) { win.shownItem = Tray.item; win.stack = []; } }
     }
 
     function label(t) {
@@ -48,6 +51,7 @@ PanelWindow {
         tint: acc.a1
         glow: 0.3
         opacity: Tray.open ? 1 : 0
+        onOpacityChanged: if (opacity === 0 && !Tray.open) { win.shownItem = null; win.stack = []; }
         focus: Tray.open
         Keys.onEscapePressed: {
             if (win.stack.length) win.stack = win.stack.slice(0, -1);
@@ -80,14 +84,14 @@ PanelWindow {
                         name: "chevron_left"; size: 18; color: acc.a1
                     }
                     IconImage {
-                        visible: win.stack.length === 0 && Tray.item !== null
+                        visible: win.stack.length === 0 && win.shownItem !== null
                         implicitSize: 16
-                        source: Tray.item ? Tray.item.icon : ""
+                        source: win.shownItem ? win.shownItem.icon : ""
                     }
                     Text {
                         Layout.fillWidth: true
                         text: win.stack.length ? win.label(win.current.text)
-                            : Tray.item ? (Tray.item.tooltipTitle || Tray.item.title || Tray.item.id) : ""
+                            : win.shownItem ? (win.shownItem.tooltipTitle || win.shownItem.title || win.shownItem.id) : ""
                         color: acc.a1
                         elide: Text.ElideRight
                         font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold; letterSpacing: 0.3 }

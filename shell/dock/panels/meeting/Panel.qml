@@ -85,6 +85,7 @@ ColumnLayout {
         c1: root.tint
         c2: root.tint2
         onMoved: v => { if (Privacy.hasMic) Privacy.source.audio.volume = v; }
+        iconClickable: true
         onIconClicked: Privacy.toggleMic()
     }
     Slider {
@@ -96,6 +97,7 @@ ColumnLayout {
         c1: root.tint
         c2: root.tint2
         onMoved: v => { Sys.quiet(800); Sys.setVolume(v); }
+        iconClickable: true
         onIconClicked: Sys.toggleMute()
     }
 

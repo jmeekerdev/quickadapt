@@ -69,7 +69,7 @@ RowLayout {
                             anchors.centerIn: parent
                             name: Theme.icon(row.modelData)
                             size: 17; fill: 1
-                            color: row.on ? "#14141a" : row.c
+                            color: row.on ? Theme.onAccent : row.c
                         }
                     }
                     ColumnLayout {
@@ -171,7 +171,7 @@ RowLayout {
         Field {
             visible: !!page.dock
             title: "When closed"
-            hint: page.dock && page.dock.rest === "rail" ? "Icons stay visible; windows make room for them"
+            hint: page.dock && page.dock.rest === "rail" ? "Icons float at the edge, over windows"
                                                         : "A thin strip; hover the edge to open"
             Segmented {
                 tint: page.tint
@@ -243,14 +243,14 @@ RowLayout {
         }
         // Two tiled windows.
         Row {
-            x: sd.padL + 2
+            x: 8   // windows keep the full width: the rail floats over them
             y: sd.barH + 8
             spacing: 4
             Repeater {
                 model: 2
                 Rectangle {
                     required property int index
-                    width: (sd.width - sd.padL - sd.padR - 8) / 2
+                    width: (sd.width - 20) / 2
                     height: sd.height - sd.barH - 16
                     radius: 6
                     color: Qt.rgba(0.10, 0.10, 0.14, 0.85)

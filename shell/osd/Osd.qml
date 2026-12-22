@@ -17,8 +17,8 @@ PanelWindow {
     readonly property bool isMic: what === "mic"
     readonly property real value: isVolume ? Sys.volume : isMic ? Privacy.micVolume : Sys.brightness
     readonly property bool off: isVolume ? Sys.muted : isMic && Privacy.micMuted
-    readonly property color c1: isVolume ? acc.a1 : isMic ? "#ff9e64" : "#e0af68"
-    readonly property color c2: isVolume ? acc.a2 : isMic ? "#e0af68" : "#ffd479"
+    readonly property color c1: isVolume ? acc.a1 : isMic ? Theme.mic : Theme.brightness
+    readonly property color c2: isVolume ? acc.a2 : isMic ? Theme.brightness : Theme.brightness2
 
     anchors.top: true
     margins.top: Theme.barReserve - 6
@@ -71,7 +71,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 fill: 1
                 size: 20
-                color: osd.off ? Theme.muted : "#14141a"
+                color: osd.off ? Theme.muted : Theme.onAccent
                 name: osd.isMic ? (osd.off ? "mic_off" : "mic")
                     : osd.isVolume
                     ? (osd.off || osd.value === 0 ? "volume_off" : osd.value < 0.34 ? "volume_mute"

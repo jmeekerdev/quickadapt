@@ -20,7 +20,7 @@ Rectangle {
         width: parent.height - 6; height: width; radius: width / 2
         y: 3
         x: t.checked ? parent.width - width - 3 : 3
-        color: t.checked ? "#14141a" : Theme.fg
+        color: t.checked ? Theme.onAccent : Theme.fg
         opacity: t.checked ? 1 : 0.7
         Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
     }

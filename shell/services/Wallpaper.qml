@@ -27,7 +27,11 @@ Singleton {
             } catch (e) {}
         }
     }
+    // Sliders call saveLater, so a drag writes the file once, not per step.
+    function saveLater() { saveTimer.restart(); }
+    Timer { id: saveTimer; interval: 400; onTriggered: root.save() }
     function save() {
+        saveTimer.stop();
         file.setText(JSON.stringify({ image: image, tint: tint, dim: dim }, null, 2));
     }
 

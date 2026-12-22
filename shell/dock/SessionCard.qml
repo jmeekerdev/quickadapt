@@ -97,7 +97,7 @@ Rectangle {
             visible: !card.compact || card.waiting
             text: card.waiting && card.session.message ? card.session.message : card.shortPath(card.session.cwd)
             color: card.waiting ? Theme.fg : Theme.muted
-            elide: Text.ElideMiddle
+            elide: card.waiting ? Text.ElideRight : Text.ElideMiddle   // middle elide only works unwrapped
             wrapMode: card.waiting ? Text.Wrap : Text.NoWrap
             maximumLineCount: 3
             font { family: Theme.font; pixelSize: 11; weight: card.waiting ? Font.Medium : Font.Normal }

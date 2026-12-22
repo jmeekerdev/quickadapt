@@ -58,7 +58,7 @@ PanelWindow {
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
             spacing: 14
 
-            // ── Header: battery, lock, suspend ──────────────────────
+            // ââ Header: battery, lock, suspend ââââââââââââââââââââââ
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
@@ -66,7 +66,7 @@ PanelWindow {
                     visible: Sys.hasBattery
                     implicitWidth: 40; implicitHeight: 40; radius: 13
                     color: Theme.alpha(batTone, 0.16)
-                    readonly property color batTone: Sys.lowBattery ? Theme.danger : Sys.charging ? "#9ece6a" : Theme.fg
+                    readonly property color batTone: Sys.lowBattery ? Theme.danger : Sys.charging ? Theme.charging : Theme.fg
                     Icon {
                         anchors.centerIn: parent
                         name: Sys.charging ? "battery_charging_full"
@@ -86,7 +86,7 @@ PanelWindow {
                         visible: Sys.hasBattery
                         text: {
                             const t = Sys.minutesLeft > 0
-                                ? ` · ${Math.floor(Sys.minutesLeft / 60)}h ${String(Sys.minutesLeft % 60).padStart(2, "0")}m` : "";
+                                ? ` Â· ${Math.floor(Sys.minutesLeft / 60)}h ${String(Sys.minutesLeft % 60).padStart(2, "0")}m` : "";
                             if (Sys.charging) return "Charging" + (t ? t + " to full" : "");
                             if (Sys.onAc) return "Plugged in";
                             return "On battery" + (t ? t + " left" : "");
@@ -104,7 +104,7 @@ PanelWindow {
                 }
             }
 
-            // ── Toggles ─────────────────────────────────────────────
+            // ââ Toggles âââââââââââââââââââââââââââââââââââââââââââââ
             GridLayout {
                 Layout.fillWidth: true
                 columns: 3
@@ -136,7 +136,7 @@ PanelWindow {
                 }
             }
 
-            // ── Sliders ─────────────────────────────────────────────
+            // ââ Sliders âââââââââââââââââââââââââââââââââââââââââââââ
             Slider {
                 Layout.fillWidth: true
                 visible: Sys.hasAudio
@@ -145,6 +145,7 @@ PanelWindow {
                 icon: Sys.muted || Sys.volume === 0 ? "volume_off" : Sys.volume < 0.5 ? "volume_down" : "volume_up"
                 c1: acc.a1; c2: acc.a2
                 onMoved: v => { if (Sys.muted) Sys.toggleMute(); Sys.setVolume(v); }
+                iconClickable: true
                 onIconClicked: Sys.toggleMute()
             }
             Slider {
@@ -152,11 +153,11 @@ PanelWindow {
                 visible: Sys.hasBrightness
                 value: Sys.brightness
                 icon: Sys.brightness < 0.5 ? "brightness_low" : "brightness_high"
-                c1: "#e0af68"; c2: "#ffd479"
+                c1: Theme.brightness; c2: Theme.brightness2
                 onMoved: v => Sys.setBrightness(v)
             }
 
-            // ── Wi-Fi networks ──────────────────────────────────────
+            // ââ Wi-Fi networks ââââââââââââââââââââââââââââââââââââââ
             ColumnLayout {
                 Layout.fillWidth: true
                 visible: Sys.wifiEnabled && Sys.wifiDevice !== null
@@ -178,6 +179,7 @@ PanelWindow {
                     }
                 }
                 Repeater {
+                    id: netRep
                     model: {
                         if (!Sys.wifiDevice) return [];
                         const seen = {};
@@ -189,9 +191,16 @@ PanelWindow {
                     }
                     delegate: NetworkRow { required property var modelData; network: modelData }
                 }
+                Text {
+                    visible: netRep.count === 0
+                    Layout.leftMargin: 4
+                    text: Sys.wifiDevice ? "Looking for networks…" : "No Wi-Fi adapter"
+                    color: Theme.muted
+                    font { family: Theme.font; pixelSize: 11 }
+                }
             }
 
-            // ── Now playing ─────────────────────────────────────────
+            // ââ Now playing âââââââââââââââââââââââââââââââââââââââââ
             Rectangle {
                 Layout.fillWidth: true
                 visible: Media.active
@@ -252,7 +261,7 @@ PanelWindow {
         }
     }
 
-    // ── Components ──────────────────────────────────────────────────
+    // ââ Components ââââââââââââââââââââââââââââââââââââââââââââââââââ
     component RoundButton: Rectangle {
         id: rb
         property string icon
@@ -337,7 +346,7 @@ PanelWindow {
             }
             Text {
                 visible: nr.network.stateChanging || nr.network.connected
-                text: nr.network.stateChanging ? "Connecting…" : "Connected"
+                text: nr.network.stateChanging ? "Connectingâ¦" : "Connected"
                 color: Theme.accent("browsing")
                 font { family: Theme.font; pixelSize: 10; weight: Font.DemiBold }
             }
@@ -376,8 +385,8 @@ PanelWindow {
                     color: Theme.muted
                     font: psk.font
                 }
-                Keys.onReturnPressed: { nr.network.connectWithPsk(text); text = ""; qs.askingFor = ""; }
-                Keys.onEscapePressed: { text = ""; qs.askingFor = ""; }
+                Keys.onReturnPressed: { nr.network.connectWithPsk(text); text = ""; qs.askingFor = ""; panel.forceActiveFocus(); }
+                Keys.onEscapePressed: { text = ""; qs.askingFor = ""; panel.forceActiveFocus(); }
             }
         }
     }

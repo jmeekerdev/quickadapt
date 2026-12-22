@@ -12,6 +12,7 @@ Item {
     property bool dimmed: false
     signal moved(real v)
     signal iconClicked()
+    property bool iconClickable: false   // the icon is a button (mute etc.)
 
     // While dragging, show the local value rather than waiting for the backend.
     property real dragValue: 0
@@ -50,7 +51,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         function set(mx) { s.dragValue = Math.max(0, Math.min(1, mx / width)); s.moved(s.dragValue); }
         onPressed: m => {
-            if (m.x < 36) { m.accepted = false; return; }   // the icon is a button
+            if (s.iconClickable && m.x < 36) { m.accepted = false; return; }   // the icon is a button
             set(m.x);
         }
         onPositionChanged: m => set(m.x)
@@ -67,22 +68,35 @@ Item {
             name: s.icon
             fill: 1
             size: 18
-            color: s.dimmed ? Theme.fg : "#14141a"
+            color: s.dimmed ? Theme.fg : Theme.onAccent
         }
         MouseArea {
             id: iconArea
             anchors.fill: parent
+            enabled: s.iconClickable
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: s.iconClicked()
         }
     }
 
+    // The value label, split where the fill edge crosses it: light over the
+    // track, dark over the (light) fill, so every part of it stays readable.
     Text {
+        id: pct
         anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
         text: Math.round(s.shown * 100) + "%"
-        color: Theme.fg
-        opacity: 0.85
+        visible: false
         font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold; features: { "tnum": 1 } }
+    }
+    Item {
+        x: fill.width; width: Math.max(0, parent.width - fill.width); height: parent.height
+        clip: true
+        Text { x: pct.x - parent.x; y: pct.y; text: pct.text; font: pct.font; color: Theme.fg; opacity: 0.85 }
+    }
+    Item {
+        width: fill.width; height: parent.height
+        clip: true
+        Text { x: pct.x; y: pct.y; text: pct.text; font: pct.font; color: s.dimmed ? Theme.fg : Theme.onAccent; opacity: 0.85 }
     }
 }

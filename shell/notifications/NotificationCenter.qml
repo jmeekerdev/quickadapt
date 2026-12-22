@@ -5,32 +5,43 @@ import QtQuick.Layouts
 import "../services"
 import "../widgets"
 
-// History sidebar that slides in from the right. Toggle from the bar bell; Esc closes.
+// Notification history: slides in under the bell at the right end of the
+// bar, as tall as its content (up to the screen). Toggle from the bell; click
+// outside or press Esc to close.
 PanelWindow {
     id: center
     screen: Quickshell.screens[0]
-    anchors { top: true; right: true; bottom: true }
-    margins { top: 2; bottom: Theme.barGap; right: Theme.barGap + 4 }
-    exclusiveZone: 0
+    anchors { top: true; bottom: true; left: true; right: true }
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickadapt-center"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     color: "transparent"
-    mask: Region { item: panel }
 
-    readonly property int pad: 24
     readonly property bool open: Notifs.centerOpen
+    readonly property int inset: Theme.barGap + 4      // matches the bar island's side inset
+    // The screen's width, not the window's: the window is 0 wide until it
+    // maps, which would sweep the panel in from the left edge.
+    readonly property int sw: screen ? screen.width : 1920
 
-    // Stay mapped while sliding out.
-    visible: open || slide.running
-    implicitWidth: 410 + pad
+    // Stay mapped while sliding out. A timer, not slide.running: the slide
+    // depends on the window's width, which depends on it being mapped.
+    visible: open || unmapDelay.running
+    onOpenChanged: if (!open) unmapDelay.restart()
+    Timer { id: unmapDelay; interval: 360 }
+
+    // Click outside to close.
+    MouseArea {
+        anchors.fill: parent
+        onClicked: Notifs.centerOpen = false
+    }
 
     Glass {
         id: panel
-        y: center.pad / 2
+        y: Theme.barReserve + 4
         width: 410
-        height: parent.height - y
-        x: center.open ? center.pad : center.pad + 440
+        height: Math.min(parent.height - y - center.inset, col.implicitHeight + 32)
+        x: center.open ? center.sw - width - center.inset : center.sw + 30
         tint: Theme.accent(Notifs.openedKind)
         glow: 0.30
         radius: 18
@@ -40,8 +51,12 @@ PanelWindow {
         Behavior on x {
             NumberAnimation { id: slide; duration: 340; easing.type: Easing.OutCubic }
         }
+        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        // Clicks on the panel stay on the panel.
+        MouseArea { anchors.fill: parent }
 
         ColumnLayout {
+            id: col
             anchors { fill: parent; margins: 16 }
             spacing: 12
 
@@ -108,6 +123,9 @@ PanelWindow {
                 id: list
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                // Asks for what it holds; the panel caps it at the screen.
+                Layout.preferredHeight: Notifs.count === 0 ? 200 : contentHeight + bottomMargin
+                bottomMargin: 8   // room for the last group's stacked-card edge
                 clip: true
                 spacing: 10
                 model: Notifs.groups
@@ -123,8 +141,8 @@ PanelWindow {
 
                 // Empty state.
                 Column {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: parent.height * 0.22
+                    parent: list   // not the content item, which is 0px tall when empty
+                    anchors.centerIn: parent
                     visible: Notifs.count === 0
                     spacing: 10
                     Rectangle {

@@ -24,6 +24,7 @@ PanelWindow {
 
     property var items: []
     property int current: 0
+    property point mouseAt: Qt.point(-1, -1)
     function refresh() { items = Launcher.results(search.text); current = 0; }
 
     Connections {
@@ -108,7 +109,7 @@ PanelWindow {
                         GradientStop { position: 0; color: acc.a1 }
                         GradientStop { position: 1; color: acc.a2 }
                     }
-                    Icon { anchors.centerIn: parent; name: win.clipMode ? "content_paste" : "search"; fill: 1; size: 20; weight: 600; color: "#14141a" }
+                    Icon { anchors.centerIn: parent; name: win.clipMode ? "content_paste" : "search"; fill: 1; size: 20; weight: 600; color: Theme.onAccent }
                 }
                 TextInput {
                     id: search
@@ -267,7 +268,14 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onEntered: win.current = row.index
+                                // Only a real mouse move selects: rows sliding in under a
+                                // resting cursor while you type must not steal the selection.
+                                onPositionChanged: m => {
+                                    const p = mapToItem(null, m.x, m.y);
+                                    if (p.x === win.mouseAt.x && p.y === win.mouseAt.y) return;
+                                    win.mouseAt = p;
+                                    win.current = row.index;
+                                }
                                 onClicked: Launcher.run(row.modelData)
                             }
                         }

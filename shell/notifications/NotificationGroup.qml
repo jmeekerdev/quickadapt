@@ -43,6 +43,8 @@ ColumnLayout {
         }
         Text {
             text: root.group.app
+            Layout.maximumWidth: 220
+            elide: Text.ElideRight
             color: Theme.fg
             font { family: Theme.font; pixelSize: 11; weight: Font.Bold; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
         }

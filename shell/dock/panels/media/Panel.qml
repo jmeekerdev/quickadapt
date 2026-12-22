@@ -172,6 +172,7 @@ ColumnLayout {
         c1: Theme.accent("video")
         c2: Theme.accent2("video")
         onMoved: v => { Sys.quiet(800); Sys.setVolume(v); }
+        iconClickable: true
         onIconClicked: Sys.toggleMute()
     }
 

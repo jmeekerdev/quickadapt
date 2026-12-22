@@ -32,7 +32,7 @@ Glass {
                 id: n
                 anchors.centerIn: parent
                 text: "+" + card.count
-                color: "#14141a"
+                color: Theme.onAccent
                 font { family: Theme.font; pixelSize: 11; weight: Font.Black }
             }
         }

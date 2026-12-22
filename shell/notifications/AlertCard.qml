@@ -55,7 +55,7 @@ Glass {
                 fill: 1
                 size: 22
                 weight: 700
-                color: "#14141a"
+                color: Theme.onAccent
                 SequentialAnimation on rotation {
                     running: card.alert.urgent
                     loops: Animation.Infinite

@@ -20,7 +20,7 @@ PanelWindow {
     visible: Prefs.open || card.opacity > 0
 
     readonly property var pages: [
-        { key: "layouts", label: "Layouts", icon: "dashboard", hint: "Bar and side dock per activity" },
+        { key: "layouts", label: "Layouts", icon: "dashboard", hint: "Bar and dock per activity" },
         { key: "notifications", label: "Notifications", icon: "notifications", hint: "Holding and Do Not Disturb" },
         { key: "appearance", label: "Appearance", icon: "palette", hint: "Colours and wallpaper" }
     ]
@@ -99,7 +99,7 @@ PanelWindow {
                             GradientStop { position: 0; color: win.tint }
                             GradientStop { position: 1; color: Qt.lighter(win.tint, 1.3) }
                         }
-                        Icon { anchors.centerIn: parent; name: "tune"; size: 19; fill: 1; weight: 600; color: "#14141a" }
+                        Icon { anchors.centerIn: parent; name: "tune"; size: 19; fill: 1; weight: 600; color: Theme.onAccent }
                     }
                     Text {
                         text: "Settings"
@@ -200,6 +200,7 @@ PanelWindow {
                 }
                 AppearancePage {
                     id: appearance
+                    onFinished: card.forceActiveFocus()
                     anchors { fill: parent; margins: 22; rightMargin: 44 }
                     visible: Prefs.page === "appearance"
                 }

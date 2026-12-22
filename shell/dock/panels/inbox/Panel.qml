@@ -44,9 +44,17 @@ ColumnLayout {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     text: Qt.formatDate(root.month, "MMMM yyyy")
-                    color: Theme.fg
+                    // Away from this month, it reads as a way back to today.
+                    color: root.offset !== 0 && monthArea.containsMouse ? Theme.accent("email") : Theme.fg
                     font { family: Theme.font; pixelSize: 12; weight: Font.Bold }
-                    MouseArea { anchors.fill: parent; onClicked: root.offset = 0 }
+                    MouseArea {
+                        id: monthArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: root.offset !== 0
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.offset = 0
+                    }
                 }
                 IconButton { icon: "chevron_right"; size: 24; onClicked: root.offset++ }
             }

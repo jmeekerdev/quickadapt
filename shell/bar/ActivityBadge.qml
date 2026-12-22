@@ -38,7 +38,7 @@ Rectangle {
             name: Activity.online ? Theme.icon(Activity.kind) : "cloud_off"
             fill: 1
             size: 17
-            color: "#14141a"
+            color: Theme.onAccent
             onNameChanged: pop.restart()
             SequentialAnimation {
                 id: pop
@@ -49,14 +49,18 @@ Rectangle {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: Activity.online ? Activity.label : "offline"
-            color: "#14141a"
+            color: Theme.onAccent
             font { family: Theme.font; pixelSize: 12; weight: Font.Bold; letterSpacing: 0.2 }
         }
     }
 
     MouseArea {
+        id: area
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: Launcher.toggle()
     }
+    scale: area.pressed ? 0.94 : area.containsMouse ? 1.04 : 1
+    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 }

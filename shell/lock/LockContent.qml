@@ -87,7 +87,7 @@ Item {
                     id: lockIcon
                     anchors.centerIn: parent
                     name: Session.unlocking ? "lock_open" : "lock"
-                    fill: 1; size: 20; color: "#14141a"
+                    fill: 1; size: 20; color: Theme.onAccent
                     RotationAnimation on rotation {
                         running: Session.authenticating
                         from: -12; to: 12; duration: 260
@@ -205,7 +205,7 @@ Item {
         }
         AwayCard {
             visible: Sys.hasBattery
-            tint: Sys.lowBattery ? Theme.danger : Sys.charging ? "#9ece6a" : Theme.accent("generic")
+            tint: Sys.lowBattery ? Theme.danger : Sys.charging ? Theme.charging : Theme.accent("generic")
             icon: Sys.charging ? "battery_charging_full" : "battery_" + Math.min(6, Math.floor(Sys.battery / 15)) + "_bar"
             title: Sys.battery + "%"
             subtitle: Sys.charging ? "Charging" : Sys.onAc ? "Plugged in" : "On battery"
@@ -219,11 +219,13 @@ Item {
         property string subtitle
         property bool spin: false
         signal clicked()
-        width: Math.min(240, Math.max(150, col.implicitWidth + 62))
+        // From the texts' natural widths: the Column's own width is bound back
+        // to the card's, so sizing from it would loop.
+        width: Math.min(240, Math.max(150, Math.max(t1.implicitWidth, t2.implicitWidth) + 66))
         height: 56
         radius: 16
         glow: 0.25
-        wash: 0.12
+        wash: hov.containsMouse ? 0.22 : 0.12
         Rectangle {
             x: 10; anchors.verticalCenter: parent.verticalCenter
             width: 34; height: 34; radius: 11
@@ -234,6 +236,7 @@ Item {
                 name: card.icon; fill: 1; size: 18; color: card.tint
                 RotationAnimation on rotation {
                     running: card.spin
+                    onRunningChanged: if (!running) ic.rotation = 0
                     from: 0; to: 360; duration: 2200; loops: Animation.Infinite
                 }
             }
@@ -244,12 +247,14 @@ Item {
             width: card.width - x - 12
             spacing: 1
             Text {
+                id: t1
                 width: parent.width; elide: Text.ElideRight
                 text: card.title
                 color: Theme.fg
                 font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
             }
             Text {
+                id: t2
                 width: parent.width; elide: Text.ElideRight
                 visible: text !== ""
                 text: card.subtitle
@@ -257,7 +262,7 @@ Item {
                 font { family: Theme.font; pixelSize: 11 }
             }
         }
-        MouseArea { anchors.fill: parent; onClicked: card.clicked() }
+        MouseArea { id: hov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.clicked() }
     }
 
     // A very soft disc of light (an analytic blur, so it costs nothing).

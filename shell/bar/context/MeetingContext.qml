@@ -51,8 +51,8 @@ Item {
             font { family: Theme.font; pixelSize: 13; weight: Font.Medium }
         }
 
-        Chip { visible: Privacy.cameraLive; icon: "videocam"; label: "Camera"; tint: "#9ece6a" }
-        Chip { visible: Privacy.screenLive; icon: "screen_share"; label: "Sharing"; tint: "#7aa2f7" }
+        Chip { visible: Privacy.cameraLive; icon: "videocam"; label: "Camera"; tint: Theme.camera }
+        Chip { visible: Privacy.screenLive; icon: "screen_share"; label: "Sharing"; tint: Theme.screen }
 
         // The mute button.
         Rectangle {
@@ -64,7 +64,7 @@ Item {
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: root.muted ? Theme.danger : Theme.alpha(accent.a1, area.containsMouse ? 0.34 : 0.22) }
-                GradientStop { position: 1; color: root.muted ? "#ff9e64" : Theme.alpha(accent.a2, area.containsMouse ? 0.30 : 0.16) }
+                GradientStop { position: 1; color: root.muted ? Theme.mic : Theme.alpha(accent.a2, area.containsMouse ? 0.30 : 0.16) }
             }
             border.width: 1
             border.color: root.muted ? Qt.lighter(Theme.danger, 1.2) : Theme.alpha(accent.a1, 0.5)
@@ -80,12 +80,12 @@ Item {
                     name: root.muted ? "mic_off" : "mic"
                     fill: 1
                     size: 17
-                    color: root.muted ? "#14141a" : Theme.fg
+                    color: root.muted ? Theme.onAccent : Theme.fg
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.muted ? "Muted" : "Mute"
-                    color: root.muted ? "#14141a" : Theme.fg
+                    color: root.muted ? Theme.onAccent : Theme.fg
                     font { family: Theme.font; pixelSize: 12; weight: Font.Bold }
                 }
             }

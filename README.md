@@ -254,7 +254,8 @@ one edge of the screen, and video tucks the bar away:
 
 A **peek** is a thin glowing strip inside niri's window gap, so it covers
 nothing; it breathes while Claude works and pulses red when a session needs
-you. A **rail** is a slim column of live icons that reserves its width. Hover
+you. A **rail** is a slim column of live icons floating over the window
+edge; neither reserves space, so windows never shift when it comes and goes. Hover
 either to slide the full panel out over your windows. `Mod+\` (`qa layout
 toggle`) opens it from the keyboard, `Mod+Shift+\` (`qa layout pin`, or the
 pin in the panel) keeps it open and makes room for it, and `Mod+Ctrl+\`

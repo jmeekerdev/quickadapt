@@ -30,6 +30,7 @@ ColumnLayout {
     }
 
     ListView {
+        id: list
         Layout.fillWidth: true
         Layout.fillHeight: true
         clip: true
@@ -44,6 +45,7 @@ ColumnLayout {
         displaced: Transition { NumberAnimation { property: "y"; duration: 220; easing.type: Easing.OutCubic } }
 
         Text {
+            parent: list   // not the content item, which is 0px tall when empty
             anchors.centerIn: parent
             visible: sessions.length === 0
             text: "Start `claude` in a terminal\nand it shows up here."

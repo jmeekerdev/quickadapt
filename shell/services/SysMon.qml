@@ -1,7 +1,8 @@
 pragma Singleton
 // CPU, memory, load and temperature, sampled from /proc and /sys every two
-// seconds, with a short history for sparklines. Samples only while something
-// shows them (`users` > 0).
+// seconds, with a short history for sparklines. /proc is read all the time
+// (small file reads, no processes) so a graph has a past when it opens; the
+// temperature, which needs a process, only while something shows it.
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -80,10 +81,11 @@ Singleton {
         interval: 2000
         repeat: true
         triggeredOnStart: true
-        running: root.users > 0 || (ShellLayout.dock !== null && ShellLayout.dock.panel === "dev")
+        running: true
+        readonly property bool shown: root.users > 0 || (ShellLayout.dock !== null && ShellLayout.dock.panel === "dev")
         onTriggered: {
             stat.reload(); meminfo.reload(); loadavg.reload();
-            if (root.zones.length && !temps.running) temps.running = true;
+            if (shown && root.zones.length && !temps.running) temps.running = true;
         }
     }
 }

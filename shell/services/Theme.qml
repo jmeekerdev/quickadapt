@@ -13,6 +13,15 @@ Singleton {
     readonly property color fg: "#e6e6ee"
     readonly property color muted: "#8a8a99"
     readonly property color danger: "#f7768e"
+    // Text and icons drawn on an accent fill.
+    readonly property color onAccent: "#14141a"
+    // Fixed meanings, whatever the activity.
+    readonly property color charging: "#9ece6a"
+    readonly property color mic: "#ff9e64"
+    readonly property color camera: "#9ece6a"
+    readonly property color screen: "#7aa2f7"
+    readonly property color brightness: "#e0af68"
+    readonly property color brightness2: "#ffd479"
 
     readonly property string font: "Inter"
     readonly property string iconFont: "Material Symbols Rounded"

@@ -61,7 +61,7 @@ Rectangle {
             id: bat
             visible: Sys.hasBattery
             readonly property color tone: Sys.lowBattery ? Theme.danger
-                : Sys.charging ? "#9ece6a" : Theme.fg
+                : Sys.charging ? Theme.charging : Theme.fg
             icon: Sys.charging ? "battery_charging_full"
                 : Sys.onAc && Sys.battery >= 95 ? "battery_full"
                 : "battery_" + Math.min(6, Math.floor(Sys.battery / 15)) + "_bar"

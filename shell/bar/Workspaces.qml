@@ -50,7 +50,7 @@ Rectangle {
                         anchors.centerIn: parent
                         visible: ws.active
                         text: ws.modelData.idx
-                        color: "#14141a"
+                        color: Theme.onAccent
                         font { family: Theme.font; pixelSize: 10; weight: Font.Black }
                     }
                 }

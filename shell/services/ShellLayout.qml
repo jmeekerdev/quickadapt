@@ -7,7 +7,7 @@ pragma Singleton
 //
 //   bar:  "full" | "autohide"
 //   dock: null | { edge: "left"|"right", panel: "claude"|"dev"|"inbox"|"media"|"meeting"|"browse",
-//                  rest: "peek" (thin strip, reserves nothing) | "rail" (icon column, reserves its width) }
+//                  rest: "peek" (thin strip in the gap) | "rail" (icon column over windows); neither reserves space }
 import Quickshell
 import Quickshell.Io
 import QtQuick

@@ -34,7 +34,7 @@ Item {
                 id: count
                 anchors.centerIn: parent
                 text: unread + " unread"
-                color: "#14141a"
+                color: Theme.onAccent
                 font { family: Theme.font; pixelSize: 10; weight: Font.Black }
             }
         }

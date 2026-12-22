@@ -62,6 +62,8 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: `${Privacy.label} · ${Privacy.elapsed(clock.date)}`
+                width: Math.min(implicitWidth, 220)
+                elide: Text.ElideMiddle   // keep the start of the name and the timer
                 color: Theme.fg
                 font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold; features: { "tnum": 1 } }
             }
@@ -70,13 +72,13 @@ Rectangle {
         Dot {
             visible: Privacy.micLive || Privacy.inMeeting
             icon: Privacy.micMuted ? "mic_off" : "mic"
-            tint: Privacy.micMuted ? Theme.danger : "#ff9e64"
+            tint: Privacy.micMuted ? Theme.danger : Theme.mic
             live: Privacy.micLive && !Privacy.micMuted
             clickable: true
             onClicked: Privacy.toggleMic()
         }
-        Dot { visible: Privacy.cameraLive; icon: "videocam"; tint: "#9ece6a"; live: true }
-        Dot { visible: Privacy.screenLive; icon: "screen_share"; tint: "#7aa2f7"; live: true }
+        Dot { visible: Privacy.cameraLive; icon: "videocam"; tint: Theme.camera; live: true }
+        Dot { visible: Privacy.screenLive; icon: "screen_share"; tint: Theme.screen; live: true }
 
         // Who's capturing, on hover.
         Text {
@@ -85,6 +87,8 @@ Rectangle {
             leftPadding: 2
             rightPadding: 6
             text: pill.who
+            width: Math.min(implicitWidth, 320)
+            elide: Text.ElideRight
             color: Theme.muted
             font { family: Theme.font; pixelSize: 11; weight: Font.Medium }
         }

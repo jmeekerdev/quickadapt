@@ -39,7 +39,7 @@ Rectangle {
             id: n
             anchors.centerIn: parent
             text: Notifs.count > 9 ? "9+" : Notifs.count
-            color: "#14141a"
+            color: Theme.onAccent
             font { family: Theme.font; pixelSize: 8; weight: Font.Black }
         }
     }

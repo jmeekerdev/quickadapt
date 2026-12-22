@@ -63,6 +63,8 @@ Row {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: chip.modelData.project || "claude"
+                    width: Math.min(implicitWidth, 120)
+                    elide: Text.ElideRight
                     color: chip.waiting || chip.working ? Theme.fg : Theme.muted
                     font { family: Theme.font; pixelSize: 11; weight: chip.waiting ? Font.Bold : Font.Medium }
                 }

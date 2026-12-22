@@ -6,7 +6,7 @@ import "../widgets"
 
 // A side dock on one screen edge, chosen by the current activity's layout.
 // At rest it is either a "peek" (a thin glowing strip inside niri's gap, so it
-// covers nothing) or a "rail" (a slim icon column that reserves its width).
+// covers nothing) or a "rail" (a slim icon column floating over windows).
 // Hover it, or `qa layout toggle`, to slide the full panel out over your
 // windows; `qa layout pin` keeps it open and makes room for it.
 PanelWindow {
@@ -42,7 +42,9 @@ PanelWindow {
 
     anchors { top: true; bottom: true; left: dock.left; right: !dock.left }
     implicitWidth: inset + panelW + glowPad
-    exclusiveZone: !active ? 0 : ShellLayout.pinned ? inset + panelW : rail ? inset + railW : 0
+    // Only a pinned panel makes room; the rail floats over windows, so an
+    // activity change never re-tiles them.
+    exclusiveZone: active && ShellLayout.pinned ? inset + panelW : 0
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickadapt-dock"

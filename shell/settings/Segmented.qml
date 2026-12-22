@@ -54,12 +54,12 @@ Rectangle {
                         name: opt.modelData.icon || ""
                         size: 16
                         fill: opt.on ? 1 : 0
-                        color: opt.on ? "#14141a" : a.containsMouse ? Theme.fg : Theme.muted
+                        color: opt.on ? Theme.onAccent : a.containsMouse ? Theme.fg : Theme.muted
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: opt.modelData.label
-                        color: opt.on ? "#14141a" : a.containsMouse ? Theme.fg : Theme.muted
+                        color: opt.on ? Theme.onAccent : a.containsMouse ? Theme.fg : Theme.muted
                         font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
                     }
                 }

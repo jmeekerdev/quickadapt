@@ -14,6 +14,7 @@ Rectangle {
     radius: size / 2
     color: area.containsMouse ? Theme.alpha(tint, 0.14) : "transparent"
     scale: area.pressed ? 0.85 : 1
+    opacity: enabled ? 1 : 0.35
     Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutBack } }
     Behavior on color { ColorAnimation { duration: 110 } }
 

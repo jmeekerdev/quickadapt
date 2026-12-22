@@ -4,9 +4,10 @@ import "../../../widgets"
 
 // Today's date and how many notifications are waiting.
 Column {
+    id: rail
     spacing: 6
     property date today: new Date()
-    Timer { interval: 60000; repeat: true; running: true; onTriggered: parent.today = new Date() }
+    Timer { interval: 60000; repeat: true; running: true; onTriggered: rail.today = new Date() }
 
     Text {
         anchors.horizontalCenter: parent.horizontalCenter

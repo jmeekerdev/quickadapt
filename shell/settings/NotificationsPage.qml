@@ -42,12 +42,12 @@ ColumnLayout {
                         anchors.verticalCenter: parent.verticalCenter
                         name: chip.on ? "check" : Theme.icon(chip.modelData)
                         size: 16; fill: 1; weight: chip.on ? 700 : 500
-                        color: chip.on ? "#14141a" : chip.c
+                        color: chip.on ? Theme.onAccent : chip.c
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Prefs.kindLabel(chip.modelData)
-                        color: chip.on ? "#14141a" : Theme.fg
+                        color: chip.on ? Theme.onAccent : Theme.fg
                         font { family: Theme.font; pixelSize: 12; weight: Font.DemiBold }
                     }
                 }

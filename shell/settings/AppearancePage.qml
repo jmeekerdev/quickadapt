@@ -59,7 +59,7 @@ ColumnLayout {
                             GradientStop { position: 0; color: tile.c1 }
                             GradientStop { position: 1; color: tile.c2 }
                         }
-                        Icon { anchors.centerIn: parent; name: Theme.icon(tile.modelData); size: 16; fill: 1; color: "#14141a" }
+                        Icon { anchors.centerIn: parent; name: Theme.icon(tile.modelData); size: 16; fill: 1; color: Theme.onAccent }
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -97,7 +97,7 @@ ColumnLayout {
                 }
                 border.width: sw.on ? 2 : 0
                 border.color: Theme.fg
-                Icon { visible: sw.on; anchors.centerIn: parent; name: "check"; size: 16; weight: 700; color: "#14141a" }
+                Icon { visible: sw.on; anchors.centerIn: parent; name: "check"; size: 16; weight: 700; color: Theme.onAccent }
                 MouseArea {
                     id: sa
                     anchors.fill: parent
@@ -157,7 +157,7 @@ ColumnLayout {
             TextButton {
                 visible: Wallpaper.image !== ""
                 text: "Clear"
-                onClicked: { Wallpaper.image = ""; Wallpaper.save(); }
+                onClicked: { Wallpaper.image = ""; Wallpaper.save(); path.text = ""; page.imageError = ""; }
             }
         }
     }
@@ -175,7 +175,7 @@ ColumnLayout {
             icon: "palette"
             c1: Theme.accent(Activity.kind); c2: Theme.accent2(Activity.kind)
             value: Wallpaper.tint
-            onMoved: v => { Wallpaper.tint = v; Wallpaper.save(); }
+            onMoved: v => { Wallpaper.tint = v; Wallpaper.saveLater(); }
         }
     }
     Field {
@@ -186,19 +186,46 @@ ColumnLayout {
             icon: "contrast"
             c1: Theme.accent(Activity.kind); c2: Theme.accent2(Activity.kind)
             value: Wallpaper.dim
-            onMoved: v => { Wallpaper.dim = v; Wallpaper.save(); }
+            onMoved: v => { Wallpaper.dim = v; Wallpaper.saveLater(); }
         }
     }
     Item { Layout.fillHeight: true }
 
+    // Emitted when the path field is done, so the window can take focus back
+    // (Esc and Ctrl+1..3 live there).
+    signal finished()
+    // The field follows outside changes too (IPC, Clear), not only typing.
+    Connections {
+        target: Wallpaper
+        function onImageChanged() { if (!path.activeFocus) path.text = Wallpaper.image; }
+    }
+
     property string imageError: ""
     function applyImage() {
         const p = Wallpaper.expand(path.text.trim());
-        if (p === "") { Wallpaper.image = ""; Wallpaper.save(); imageError = ""; return; }
+        if (p === "") { Wallpaper.image = ""; Wallpaper.save(); imageError = ""; page.finished(); return; }
         if (!p.startsWith("/")) { imageError = "Use a full path, or one starting with ~/"; return; }
+        // Load it once first, so a wrong path says so instead of silently
+        // falling back to the generated wallpaper.
         imageError = "";
-        Wallpaper.image = p;
-        Wallpaper.save();
-        path.focus = false;
+        probe.pending = p;
+        probe.source = "";
+        probe.source = "file://" + p;
+    }
+    Image {
+        id: probe
+        property string pending
+        visible: false
+        asynchronous: true
+        sourceSize { width: 64; height: 64 }
+        onStatusChanged: {
+            if (status === Image.Ready) {
+                Wallpaper.image = pending;
+                Wallpaper.save();
+                page.finished();
+            } else if (status === Image.Error) {
+                page.imageError = "Can't open that image";
+            }
+        }
     }
 }
