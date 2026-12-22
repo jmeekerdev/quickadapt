@@ -99,7 +99,7 @@ impl Activity {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum ClaudeState {
     Idle,
@@ -109,7 +109,7 @@ pub enum ClaudeState {
 }
 
 /// A Claude Code session, tracked via its hooks.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ClaudeSession {
     pub session_id: String,
     pub state: ClaudeState,
@@ -153,14 +153,14 @@ pub struct Snapshot {
 }
 
 /// A prompt the user sent, trimmed to its first line.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ClaudePrompt {
     pub text: String,
     pub at: u64,
 }
 
 /// A finished tool call: its name and a short target (file, command, pattern).
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ClaudeTool {
     pub tool: String,
     pub target: Option<String>,

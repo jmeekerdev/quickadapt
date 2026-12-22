@@ -6,8 +6,10 @@
 
 use crate::model::{ClaudePrompt, ClaudeSession, ClaudeState, ClaudeTool, Window};
 use crate::{paths, procs};
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixStream;
@@ -82,9 +84,62 @@ const MAX_TOOLS: usize = 6;
 #[derive(Default)]
 pub struct Tracker {
     sessions: BTreeMap<String, ClaudeSession>,
+    /// Where the sessions are saved, so a restarted daemon still knows them
+    /// (hooks only fire when Claude does something). None in tests.
+    path: Option<PathBuf>,
+    /// What was last written there.
+    written: String,
+}
+
+/// A session as saved: with the pids that the shell never sees.
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    #[serde(flatten)]
+    session: ClaudeSession,
+    claude_pid: Option<i32>,
+    ancestors: Vec<i32>,
 }
 
 impl Tracker {
+    /// The sessions an earlier daemon saved at `path`, minus those whose
+    /// claude has exited since (or that never had a known pid).
+    pub fn load(path: PathBuf) -> Self {
+        let saved: Vec<Saved> = std::fs::read(&path)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        let sessions = saved
+            .into_iter()
+            .filter(|s| s.claude_pid.is_some())
+            .map(|s| {
+                let session = ClaudeSession { claude_pid: s.claude_pid, ancestors: s.ancestors, ..s.session };
+                (session.session_id.clone(), session)
+            })
+            .collect();
+        let mut t = Self { sessions, path: Some(path), written: String::new() };
+        t.prune();
+        t.save();
+        t
+    }
+
+    /// Write the sessions out if they changed since the last write.
+    pub fn save(&mut self) {
+        let Some(path) = &self.path else { return };
+        let saved: Vec<Saved> = self
+            .sessions
+            .values()
+            .map(|s| Saved { session: s.clone(), claude_pid: s.claude_pid, ancestors: s.ancestors.clone() })
+            .collect();
+        let Ok(json) = serde_json::to_string(&saved) else { return };
+        if json == self.written {
+            return;
+        }
+        let tmp = path.with_extension("tmp");
+        if std::fs::write(&tmp, &json).and_then(|()| std::fs::rename(&tmp, path)).is_ok() {
+            self.written = json;
+        }
+    }
+
     pub fn apply(&mut self, v: &Value) {
         let Some(id) = v["session_id"].as_str() else { return };
         let event = v["hook_event_name"].as_str().unwrap_or_default();
@@ -219,6 +274,31 @@ mod tests {
         assert_eq!(t.sessions(&[])[0].state, ClaudeState::Idle);
         t.apply(&ev("SessionEnd", json!({})));
         assert!(t.sessions(&[]).is_empty());
+    }
+
+    #[test]
+    fn sessions_survive_a_restart() {
+        let dir = std::env::temp_dir().join(format!("qa-claude-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("claude-sessions.json");
+        let _ = std::fs::remove_file(&path);
+
+        let mut t = Tracker::load(path.clone());
+        let me = std::process::id() as i32;
+        t.apply(&ev("UserPromptSubmit", json!({"claude_pid": me, "prompt_gist": "fix it"})));
+        // A session whose claude has exited, and one with no known pid.
+        t.apply(&json!({"session_id": "gone", "hook_event_name": "Stop", "claude_pid": i32::MAX}));
+        t.apply(&json!({"session_id": "nopid", "hook_event_name": "Stop"}));
+        t.save();
+
+        let t = Tracker::load(path.clone());
+        let w = Window { id: 9, pid: Some(50), ..Default::default() };
+        let ss = t.sessions(&[&w]);
+        assert_eq!(ss.len(), 1);
+        let s = &ss[0];
+        assert_eq!((s.session_id.as_str(), s.state, s.window_id), ("s1", ClaudeState::Working, Some(9)));
+        assert_eq!((s.claude_pid, s.prompts[0].text.as_str()), (Some(me), "fix it"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

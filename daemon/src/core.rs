@@ -203,7 +203,11 @@ pub async fn run_daemon() -> Result<()> {
 
     let mut sigterm = signal(SignalKind::terminate())?;
     let mut sigint = signal(SignalKind::interrupt())?;
-    let mut model = Model { rules: Rules::load(paths::config_dir().join("rules.json")), ..Default::default() };
+    let mut model = Model {
+        rules: Rules::load(paths::config_dir().join("rules.json")),
+        claude: claude::Tracker::load(dir.join("claude-sessions.json")),
+        ..Default::default()
+    };
     model.terms.spawn_worker();
     eprintln!("quickadaptd: listening on {}", dir.display());
 
@@ -242,9 +246,13 @@ pub async fn run_daemon() -> Result<()> {
                 model.terms.resend();
                 continue;
             }
-            Event::ClaudeHook(v) => model.claude.apply(&v),
+            Event::ClaudeHook(v) => {
+                model.claude.apply(&v);
+                model.claude.save();
+            }
             Event::Tick => {
                 model.claude.prune();
+                model.claude.save();
                 model.rules.refresh();
             }
         }

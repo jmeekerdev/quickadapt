@@ -26,6 +26,15 @@ Singleton {
         onLoaded: { try { root.usage = JSON.parse(text()) || {}; } catch (e) { root.usage = {}; } }
     }
     Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", stateDir])
+    // Start an app in a systemd scope of its own. Started straight from here
+    // it would sit in the shell's unit, and restarting the shell (or a crash)
+    // would take it down too.
+    function spawn(command, cwd) {
+        const name = String(command[0]).split("/").pop().replace(/[^A-Za-z0-9_.-]/g, "_");
+        const argv = ["systemd-run", "--user", "--scope", "--collect", "--quiet",
+                      `--unit=app-quickadapt-${name}-${Date.now()}`, "--"].concat(command);
+        Quickshell.execDetached(cwd ? { command: argv, workingDirectory: cwd } : argv);
+    }
     function bump(key) {
         const u = Object.assign({}, usage);
         const e = u[key] || { n: 0, last: 0 };
@@ -81,7 +90,7 @@ Singleton {
             }
             out.push({ key, kind: "app", rank: s, title: app.name,
                        subtitle: app.genericName || app.comment || "", icon: app.icon, glyph: "apps",
-                       run: () => app.execute() });
+                       run: () => root.spawn(app.command, app.workingDirectory) });
         }
         out.sort((a, b) => b.rank - a.rank || a.title.localeCompare(b.title));
         return out.slice(0, q ? 9 : 8);
@@ -138,10 +147,10 @@ Singleton {
             const name = fc.project || fc.cwd;
             out.push({ key: "term-here", kind: "action", glyph: "terminal", tint: Theme.accent("terminal"),
                        title: `Terminal in ${name}`, subtitle: fc.cwd, match: "terminal shell kitty",
-                       run: () => Quickshell.execDetached(["kitty", "--directory", fc.cwd]) });
+                       run: () => root.spawn(["kitty", "--directory", fc.cwd]) });
             out.push({ key: "claude-here", kind: "action", glyph: "auto_awesome", tint: Theme.accent("claude"),
                        title: `New Claude session in ${name}`, subtitle: fc.cwd, match: "claude code",
-                       run: () => Quickshell.execDetached(["kitty", "--directory", fc.cwd, "claude"]) });
+                       run: () => root.spawn(["kitty", "--directory", fc.cwd, "claude"]) });
         }
         // Something playing: control it.
         if (Privacy.inMeeting || Privacy.micLive) {
