@@ -3,6 +3,7 @@ name = "quickadaptd"
 version = "0.1.0"
 edition = "2021"
 description = "Activity daemon for the quickAdapt Quickshell shell"
+license = "MIT"
 
 [dependencies]
 anyhow = "1"

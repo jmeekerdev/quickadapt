@@ -329,3 +329,7 @@ re-locks when systemd restarts it. As a last resort, from a TTY:
 | `daemon.sock` | hook → daemon   | `{"type":"claude-hook","session_id","hook_event_name","cwd","pids","claude_pid",…}` |
 | `browser.sock`| host → daemon   | `{"type":"tab","url","title","audible","muted"}` |
 | `browser.sock`| daemon → host   | browser commands; the host also sends `{"type":"resync"}` to the extension on (re)connect |
+
+## License
+
+MIT. See [LICENSE](LICENSE).

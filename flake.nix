@@ -39,7 +39,7 @@
             }
             EOF
           '';
-          meta.mainProgram = "quickadaptd";
+          meta = { mainProgram = "quickadaptd"; license = pkgs.lib.licenses.mit; };
         };
 
         # Fonts the shell styles with (Inter + Material Symbols icons), layered
