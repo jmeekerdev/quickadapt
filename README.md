@@ -37,7 +37,9 @@ qs -p shell                                 # the shell
 (cd extension && web-ext run)               # or about:debugging → Load Temporary Add-on
 ```
 
-Run at login (systemd user units, restart on crash, stop at logout):
+Run at login (systemd user units, restart on crash, stop at logout). For a full
+NixOS setup, from boot through a login screen to niri with the shell, see
+[docs/nixos.md](docs/nixos.md).
 
 ```sh
 (cd daemon && cargo build --release)
