@@ -251,7 +251,10 @@ Alacritty needs nothing more. kitty needs remote control on, in `kitty.conf`
 
 `socket-only` takes commands only from the socket (programs of your own user),
 never from text printed in the terminal. kitty adds its PID to the socket
-name, which is how the daemon finds the right window.
+name, which is how the daemon finds the right window. Reloading kitty's config
+puts its own colours back, without telling anyone, so the daemon sends kitty
+windows their colours again every 5 seconds. Alacritty keeps them across a
+reload.
 
 ## Launcher
 

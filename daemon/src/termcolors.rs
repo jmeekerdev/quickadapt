@@ -89,7 +89,8 @@ const RETRIES: u32 = 5;
 #[derive(Default)]
 pub struct Tracker {
     palette: Palette,
-    applied: HashMap<u64, Want>,
+    /// The last style sent to each window.
+    applied: HashMap<u64, Job>,
     jobs: Option<mpsc::Sender<Job>>,
     /// Styles the worker couldn't deliver: (window, pid, error).
     failed: Arc<Mutex<Vec<(u64, i32, String)>>>,
@@ -141,28 +142,48 @@ impl Tracker {
         for w in wins {
             let want = self.want(w);
             let Some(want) = want else { continue };
-            if self.applied.get(&w.id) == Some(&want) {
+            if self.applied.get(&w.id).is_some_and(|j| j.want == want) {
                 continue;
             }
             // Never touched and nothing to set: leave it alone.
             if want == Want::Reset && !self.applied.contains_key(&w.id) {
                 continue;
             }
-            if want == Want::Reset {
+            let job = Job { window: w.id, pid: w.pid, term: w.term, want };
+            if job.want == Want::Reset {
                 self.applied.remove(&w.id);
             } else {
-                self.applied.insert(w.id, want.clone());
+                self.applied.insert(w.id, job.clone());
             }
-            jobs.push(Job { window: w.id, pid: w.pid, term: w.term, want });
+            jobs.push(job);
         }
         self.applied.retain(|id, _| wins.iter().any(|w| w.id == *id));
         self.attempts.retain(|id, _| wins.iter().any(|w| w.id == *id));
+        self.send(&jobs);
+        jobs
+    }
+
+    /// Send each kitty window its style again. kitty puts every window back to
+    /// its config's colours when the config is reloaded, and says nothing, so
+    /// the daemon calls this every few seconds. Windows given up on are skipped.
+    pub fn resend(&mut self) -> Vec<Job> {
+        let jobs: Vec<Job> = self
+            .applied
+            .values()
+            .filter(|j| j.term == Term::Kitty)
+            .filter(|j| self.attempts.get(&j.window).is_none_or(|n| *n < RETRIES))
+            .cloned()
+            .collect();
+        self.send(&jobs);
+        jobs
+    }
+
+    fn send(&self, jobs: &[Job]) {
         if let Some(tx) = &self.jobs {
-            for j in &jobs {
+            for j in jobs {
                 let _ = tx.send(j.clone());
             }
         }
-        jobs
     }
 
     fn want(&self, w: &TermWindow) -> Option<Want> {
@@ -363,6 +384,28 @@ mod tests {
         }
         t.failed.lock().unwrap().push((1, 1, "never".into()));
         assert!(t.update(&w).is_empty(), "gave up");
+    }
+
+    #[test]
+    fn resend_is_kitty_only_and_skips_given_up() {
+        let mut t = Tracker::default();
+        t.configure(palette());
+        let mut a = win(2, Kind::Terminal, false);
+        a.term = Term::Alacritty;
+        let w = [win(1, Kind::Claude, false), a, win(3, Kind::Claude, false)];
+        t.update(&w);
+        let mut sent: Vec<u64> = t.resend().iter().map(|j| j.window).collect();
+        sent.sort();
+        assert_eq!(sent, vec![1, 3]);
+        for _ in 0..RETRIES {
+            t.failed.lock().unwrap().push((3, 3, "no socket".into()));
+            t.update(&w);
+        }
+        assert_eq!(t.resend().iter().map(|j| j.window).collect::<Vec<_>>(), vec![1]);
+        // Off: nothing left to resend.
+        t.configure(Palette::default());
+        t.update(&w);
+        assert!(t.resend().is_empty());
     }
 
     #[test]

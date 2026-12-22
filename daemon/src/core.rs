@@ -25,6 +25,8 @@ pub enum Event {
     TermColors(serde_json::Value),
     /// Periodic re-check for things without events (e.g. Claude started in a terminal).
     Tick,
+    /// Every 5 s: send kitty windows their colours again (see termcolors.rs).
+    TermResend,
 }
 
 #[derive(Default)]
@@ -185,6 +187,19 @@ pub async fn run_daemon() -> Result<()> {
             }
         }
     });
+    tokio::spawn({
+        let tx = tx.clone();
+        async move {
+            let mut iv = tokio::time::interval(Duration::from_secs(5));
+            iv.tick().await;
+            loop {
+                iv.tick().await;
+                if tx.send(Event::TermResend).await.is_err() {
+                    break;
+                }
+            }
+        }
+    });
 
     let mut sigterm = signal(SignalKind::terminate())?;
     let mut sigint = signal(SignalKind::interrupt())?;
@@ -221,6 +236,10 @@ pub async fn run_daemon() -> Result<()> {
             }
             Event::BrowserCommand(v) => {
                 let _ = cmd_tx.send(v.to_string());
+                continue;
+            }
+            Event::TermResend => {
+                model.terms.resend();
                 continue;
             }
             Event::ClaudeHook(v) => model.claude.apply(&v),
