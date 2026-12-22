@@ -19,7 +19,8 @@ PanelWindow {
     // Auto-hide (per activity, see Layout): reserve nothing, tuck the island up
     // out of sight, and leave a small accent lip at the top edge. Touch the top
     // edge to bring it back; it also comes back while Claude needs you.
-    readonly property bool autohide: ShellLayout.barAutohide
+    // Only the focused screen's bar steps aside for video; others stay put.
+    readonly property bool autohide: ShellLayout.barAutohide && Activity.isFocusedScreen(screen)
     property bool hoverReveal: false
     readonly property bool revealed: !autohide || hoverReveal || claudeWaiting
                                      || Tray.open || Sys.panelOpen || Notifs.centerOpen || Launcher.open

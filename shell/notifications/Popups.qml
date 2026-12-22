@@ -8,7 +8,7 @@ import "../services"
 // go; the rest close the gap.
 PanelWindow {
     id: win
-    screen: Quickshell.screens[0]
+    screen: Activity.focusedScreen
     anchors { top: true; right: true }
     margins { top: 2; right: Theme.barGap + 4 - pad }
     exclusiveZone: 0

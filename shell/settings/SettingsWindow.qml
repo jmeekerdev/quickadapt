@@ -10,7 +10,7 @@ import "../widgets"
 // ~/.config/quickadapt/{layouts,settings}.json. Esc or click outside closes.
 PanelWindow {
     id: win
-    screen: Quickshell.screens[0]
+    screen: Activity.focusedScreen
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay

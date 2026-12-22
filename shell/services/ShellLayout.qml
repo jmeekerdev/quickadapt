@@ -71,6 +71,21 @@ Singleton {
     property bool hidden: false     // collapse rail/peek to nothing until toggled back
     onKindChanged: expanded = false
 
+    // The output the dock sits on. It follows niri's focused output, but
+    // stays put while pinned or opened from the keyboard, so focusing the
+    // other monitor doesn't re-tile both or yank an open panel away.
+    property string dockOutput: ""
+    readonly property var dockScreen: Activity.screenNamed(dockOutput)
+    function followFocus() { if (!pinned && !expanded) dockOutput = Activity.focusedOutput; }
+    Connections {
+        target: Activity
+        function onFocusedOutputChanged() { root.followFocus(); }
+    }
+    onPinnedChanged: followFocus()
+    onExpandedChanged: followFocus()
+    Component.onCompleted: followFocus()
+
+
     FileView {
         id: layoutFile
         path: Prefs.dir + "/layouts.json"
@@ -97,7 +112,8 @@ Singleton {
         function preview(kind: string): string { root.previewKind = kind; return root.kind; }
         function get(): string {
             return JSON.stringify({ kind: root.kind, profile: root.profile,
-                                    pinned: root.pinned, expanded: root.expanded, hidden: root.hidden });
+                                    pinned: root.pinned, expanded: root.expanded, hidden: root.hidden,
+                                    output: root.dockOutput, focusedOutput: Activity.focusedOutput });
         }
     }
 }

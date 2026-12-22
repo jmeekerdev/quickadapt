@@ -20,6 +20,24 @@ Singleton {
     readonly property var focusedClaude: focused ? claude.find(s => s.window_id === focused.id) || null : null
     readonly property bool online: sock.connected
 
+    // The output niri has focused (its focused workspace's), and that screen.
+    // Single-screen windows (launcher, popups, OSD, panels) open there.
+    readonly property string focusedOutput: {
+        const w = workspaces.find(w => w.is_focused);
+        return w && w.output ? w.output : "";
+    }
+    readonly property var focusedScreen: screenNamed(focusedOutput)
+    // The screen called `name`, or the first one if there's none by that name.
+    function screenNamed(name) {
+        const ss = Quickshell.screens;
+        for (let i = 0; i < ss.length; i++) if (ss[i].name === name) return ss[i];
+        return ss.length ? ss[0] : null;
+    }
+    // Whether `scr` is the focused screen (always, with one screen).
+    function isFocusedScreen(scr) {
+        return !!scr && (Quickshell.screens.length < 2 || scr === focusedScreen);
+    }
+
     function send(obj) {
         if (!sock.connected) return;
         sock.write(JSON.stringify(obj) + "\n");

@@ -20,7 +20,9 @@ PanelWindow {
         target: ShellLayout
         function onDockChanged() { if (ShellLayout.dock) dock.cfg = ShellLayout.dock; }
     }
-    readonly property bool active: ShellLayout.dock !== null && !ShellLayout.hidden
+    // One dock at a time, on the screen ShellLayout picks (it follows focus).
+    readonly property bool here: Quickshell.screens.length < 2 || screen === ShellLayout.dockScreen
+    readonly property bool active: here && ShellLayout.dock !== null && !ShellLayout.hidden
     readonly property bool left: cfg.edge === "left"
     readonly property bool rail: cfg.rest === "rail"
     readonly property string panel: cfg.panel
@@ -46,7 +48,7 @@ PanelWindow {
     function close() { ShellLayout.expanded = false; hoverOpen = false; openDelay.stop(); }
 
     anchors { top: true; bottom: true; left: dock.left; right: !dock.left }
-    implicitWidth: catching ? screen.width : inset + panelW + glowPad
+    implicitWidth: catching && screen ? screen.width : inset + panelW + glowPad
     // Only a pinned panel makes room; the rail floats over windows, so an
     // activity change never re-tiles them.
     exclusiveZone: active && ShellLayout.pinned ? inset + panelW : 0

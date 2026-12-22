@@ -11,7 +11,7 @@ import "../widgets"
 // Type to search; ↑/↓ or Tab to move, Enter to run, Esc to close.
 PanelWindow {
     id: win
-    screen: Quickshell.screens[0]
+    screen: Activity.focusedScreen
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay

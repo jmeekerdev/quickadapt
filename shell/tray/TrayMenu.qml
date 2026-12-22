@@ -10,7 +10,7 @@ import "../widgets"
 // Submenus open in place with a back row. Click outside or press Esc to close.
 PanelWindow {
     id: win
-    screen: Tray.screen ?? Quickshell.screens[0]
+    screen: Tray.screen ?? Activity.focusedScreen
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top

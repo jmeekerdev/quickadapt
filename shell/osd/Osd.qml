@@ -9,6 +9,7 @@ import "../widgets"
 // accent, brightness is a warm sun.
 PanelWindow {
     id: osd
+    screen: Activity.focusedScreen
 
     property string what: "volume"
     property bool shown: false

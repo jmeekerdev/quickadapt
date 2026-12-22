@@ -10,7 +10,7 @@ import "../widgets"
 // outside or press Esc to close.
 PanelWindow {
     id: center
-    screen: Quickshell.screens[0]
+    screen: Activity.focusedScreen
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top

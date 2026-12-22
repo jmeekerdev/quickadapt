@@ -30,7 +30,7 @@ Singleton {
         // Open an item's menu by id (for scripting and testing; it sits near the right edge).
         function menu(id: string): void {
             const it = SystemTray.items.values.find(i => i.id === id);
-            const scr = Quickshell.screens[0];
+            const scr = Activity.focusedScreen;
             if (it) root.show(it, scr.width - 420, scr);
         }
     }
