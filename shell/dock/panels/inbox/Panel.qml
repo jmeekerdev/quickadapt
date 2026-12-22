@@ -19,7 +19,7 @@ ColumnLayout {
     PanelHeader {
         icon: "calendar_month"
         title: Qt.formatDate(root.today, "dddd")
-        subtitle: Qt.formatDate(root.today, "MMMM d, yyyy") + "  ·  " + Qt.formatTime(root.today, "h:mm AP")
+        subtitle: Qt.formatDate(root.today, "MMMM d, yyyy") + "  ·  " + Qt.formatTime(root.today, Prefs.timeFormat)
         tint: Theme.accent("email")
     }
 

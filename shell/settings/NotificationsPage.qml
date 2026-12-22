@@ -77,7 +77,7 @@ ColumnLayout {
     SectionTitle { text: "Do Not Disturb" }
     Field {
         title: "Do Not Disturb now"
-        hint: Notifs.dnd && Notifs.inSchedule ? "On until " + Prefs.dndSchedule.to + " (scheduled)"
+        hint: Notifs.dnd && Notifs.inSchedule ? "On until " + Prefs.showTime(Prefs.dndSchedule.to) + " (scheduled)"
             : Notifs.dnd ? "On. Everything but urgent notifications waits in the list" : "Off"
         Toggle { tint: page.tint; checked: Notifs.dnd; onToggled: Notifs.dnd = !Notifs.dnd }
     }
@@ -98,12 +98,12 @@ ColumnLayout {
         Behavior on opacity { NumberAnimation { duration: 150 } }
         Text { text: "From"; color: Theme.muted; font { family: Theme.font; pixelSize: 12 } }
         Stepper {
-            label: Prefs.dndSchedule.from
+            label: Prefs.showTime(Prefs.dndSchedule.from)
             onStep: d => Prefs.setSchedule({ from: Prefs.shiftTime(Prefs.dndSchedule.from, d * 30) })
         }
         Text { text: "until"; color: Theme.muted; font { family: Theme.font; pixelSize: 12 } }
         Stepper {
-            label: Prefs.dndSchedule.to
+            label: Prefs.showTime(Prefs.dndSchedule.to)
             onStep: d => Prefs.setSchedule({ to: Prefs.shiftTime(Prefs.dndSchedule.to, d * 30) })
         }
         Item { Layout.fillWidth: true }

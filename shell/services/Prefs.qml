@@ -7,7 +7,8 @@ pragma Singleton
 //     "dndSchedule": { "enabled": true, "from": "22:00", "to": "07:00" },
 //     "accents": { "claude": ["#d97757", "#f0a35e"] },    // per-activity colour pair
 //     "appTheme": "auto",                      // apps' light/dark: system | dark | light | auto
-//     "darkSchedule": { "from": "19:00", "to": "07:00" } }  // when "auto" is dark
+//     "darkSchedule": { "from": "19:00", "to": "07:00" },   // when "auto" is dark
+//     "clock24": false }                       // 12-hour clock (default: 24-hour)
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -37,6 +38,21 @@ Singleton {
     readonly property var accents: cfg.accents || ({})
     readonly property string appTheme: ["dark", "light", "auto"].indexOf(cfg.appTheme) !== -1 ? cfg.appTheme : "system"
     readonly property var darkSchedule: Object.assign({ from: "19:00", to: "07:00" }, cfg.darkSchedule || {})
+    readonly property bool clock24: cfg.clock24 !== false
+    // The Qt time format for the chosen clock.
+    readonly property string timeFormat: clock24 ? "HH:mm" : "h:mm AP"
+    // The time without AM/PM, for big clocks. ("h" alone would be 24-hour:
+    // Qt only counts 1..12 when the format has AP.)
+    function timeShort(d) {
+        return clock24 ? Qt.formatTime(d, "HH:mm") : Qt.formatTime(d, "h:mm AP").replace(/\s*\D+$/, "");
+    }
+    // A stored "HH:MM" (schedules) shown in the chosen clock.
+    function showTime(s) {
+        const m = minutes(s);
+        if (m < 0 || clock24) return s;
+        const h = Math.floor(m / 60);
+        return (h % 12 || 12) + ":" + String(m % 60).padStart(2, "0") + (h < 12 ? " AM" : " PM");
+    }
 
     function set(key, value) {
         const d = Object.assign({}, cfg);

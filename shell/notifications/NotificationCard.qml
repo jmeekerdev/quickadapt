@@ -96,7 +96,7 @@ Glass {
                     }
                 }
                 Text {
-                    text: Qt.formatTime(Notifs.timeOf(card.notif), "HH:mm")
+                    text: Qt.formatTime(Notifs.timeOf(card.notif), Prefs.timeFormat)
                     color: Theme.muted
                     font { family: Theme.font; pixelSize: 10; features: { "tnum": 1 } }
                 }

@@ -114,12 +114,12 @@ ColumnLayout {
 
     Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.hairline }
 
-    SectionTitle { text: "Apps" }
+    SectionTitle { text: "Apps and clock" }
     Field {
-        title: "Light or dark"
+        title: "Apps light or dark"
         hint: AppTheme.mode === "system" ? "Left to the system setting"
             : AppTheme.mode === "auto" ? (AppTheme.dark ? "Dark now, light from " : "Light now, dark from ")
-                                         + (AppTheme.dark ? Prefs.darkSchedule.to : Prefs.darkSchedule.from)
+                                         + Prefs.showTime(AppTheme.dark ? Prefs.darkSchedule.to : Prefs.darkSchedule.from)
             : "GTK, Qt, Firefox and Electron apps follow this; some only after a restart"
         Segmented {
             tint: page.tint
@@ -139,15 +139,29 @@ ColumnLayout {
         spacing: 12
         Text { text: "Dark from"; color: Theme.muted; font { family: Theme.font; pixelSize: 12 } }
         Stepper {
-            label: Prefs.darkSchedule.from
+            label: Prefs.showTime(Prefs.darkSchedule.from)
             onStep: d => Prefs.setDarkSchedule({ from: Prefs.shiftTime(Prefs.darkSchedule.from, d * 30) })
         }
         Text { text: "until"; color: Theme.muted; font { family: Theme.font; pixelSize: 12 } }
         Stepper {
-            label: Prefs.darkSchedule.to
+            label: Prefs.showTime(Prefs.darkSchedule.to)
             onStep: d => Prefs.setDarkSchedule({ to: Prefs.shiftTime(Prefs.darkSchedule.to, d * 30) })
         }
         Item { Layout.fillWidth: true }
+    }
+
+    Field {
+        title: "Clock"
+        hint: "In the bar, on the lock screen and on notifications"
+        Segmented {
+            tint: page.tint
+            value: Prefs.clock24
+            options: [
+                { value: true, label: "24-hour" },
+                { value: false, label: "12-hour" }
+            ]
+            onPicked: v => Prefs.set("clock24", v ? undefined : false)
+        }
     }
 
     Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.hairline }

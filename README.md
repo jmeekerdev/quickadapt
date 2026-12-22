@@ -1,5 +1,11 @@
 # quickAdapt
 
+> [!WARNING]
+> **This is a vibe-coded project.** It was built mostly by an AI coding agent
+> (Claude Code), steered by prompts and day-to-day use, not by a line-by-line
+> human review. It works on its author's machine. Expect rough edges, read the
+> code before you trust it with your session, and use it at your own risk.
+
 A Quickshell Wayland shell (niri) that adapts to what you're doing — watching
 video, working with Claude, coding, reading mail — plus a Firefox extension
 that tells it what's happening in the browser.

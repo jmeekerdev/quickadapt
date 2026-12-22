@@ -49,7 +49,7 @@ Item {
         spacing: 2
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: Qt.formatTime(clock.date, "HH:mm")
+            text: Prefs.timeShort(clock.date)
             color: Theme.fg
             font { family: Theme.font; pixelSize: 132; weight: Font.Light; letterSpacing: -4; features: { "tnum": 1 } }
         }
@@ -145,7 +145,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             height: 16
-            text: Session.message || (Session.failures > 0 ? "" : `Locked ${Qt.formatTime(Session.lockedAt, "HH:mm")}`)
+            text: Session.message || (Session.failures > 0 ? "" : `Locked ${Qt.formatTime(Session.lockedAt, Prefs.timeFormat)}`)
             color: Session.failed ? Theme.danger : Theme.muted
             font { family: Theme.font; pixelSize: 12; weight: Font.Medium }
         }
