@@ -6,7 +6,7 @@ pragma Singleton
 //     "video":  { "bar": "full", "dock": null } }
 //
 //   bar:  "full" | "autohide"
-//   dock: null | { edge: "left"|"right", panel: "claude"|"dev"|"inbox"|"media"|"meeting"|"browse",
+//   dock: null | { edge: "auto" (beside the focused window) | "left" | "right", panel: "claude"|"dev"|"inbox"|"media"|"meeting"|"browse",
 //                  rest: "peek" (thin strip in the gap) | "rail" (icon column over windows); neither reserves space }
 import Quickshell
 import Quickshell.Io
@@ -16,14 +16,14 @@ Singleton {
     id: root
 
     readonly property var defaults: ({
-        claude:   { bar: "full", dock: { edge: "right", panel: "claude", rest: "rail" } },
-        coding:   { bar: "full", dock: { edge: "right", panel: "dev", rest: "peek" } },
-        terminal: { bar: "full", dock: { edge: "right", panel: "dev", rest: "peek" } },
-        email:    { bar: "full", dock: { edge: "left", panel: "inbox", rest: "peek" } },
-        chat:     { bar: "full", dock: { edge: "left", panel: "inbox", rest: "peek" } },
-        video:    { bar: "full", dock: { edge: "right", panel: "media", rest: "peek" } },
-        meeting:  { bar: "full", dock: { edge: "right", panel: "meeting", rest: "rail" } },
-        browsing: { bar: "full", dock: { edge: "left", panel: "browse", rest: "peek" } }
+        claude:   { bar: "full", dock: { edge: "auto", panel: "claude", rest: "peek" } },
+        coding:   { bar: "full", dock: { edge: "auto", panel: "dev", rest: "peek" } },
+        terminal: { bar: "full", dock: { edge: "auto", panel: "dev", rest: "peek" } },
+        email:    { bar: "full", dock: { edge: "auto", panel: "inbox", rest: "peek" } },
+        chat:     { bar: "full", dock: { edge: "auto", panel: "inbox", rest: "peek" } },
+        video:    { bar: "full", dock: { edge: "auto", panel: "media", rest: "peek" } },
+        meeting:  { bar: "full", dock: { edge: "auto", panel: "meeting", rest: "rail" } },
+        browsing: { bar: "full", dock: { edge: "auto", panel: "browse", rest: "peek" } }
     })
     readonly property var plain: ({ bar: "full", dock: null })
     property var overrides: ({})
@@ -63,7 +63,22 @@ Singleton {
 
     readonly property var profile: profileFor(kind)
     readonly property bool barAutohide: profile.bar === "autohide"
-    readonly property var dock: profile.dock || null
+    // An "auto" dock sits on the side of the screen the focused window is on,
+    // so reaching it never crosses (and focuses) another window. It settles
+    // like the activity does, and stays put while the panel is open.
+    property string side: "right"
+    readonly property string liveSide: Activity.focusSide || side
+    property bool dockOpen: false      // set by the dock
+    function settleSide() { if (!pinned && !expanded && !dockOpen) side = liveSide; }
+    onLiveSideChanged: sideSettle.restart()
+    onDockOpenChanged: if (!dockOpen) sideSettle.restart()
+    Timer { id: sideSettle; interval: 650; onTriggered: root.settleSide() }
+
+    readonly property var dock: {
+        const d = profile.dock;
+        if (!d) return null;
+        return d.edge === "auto" ? Object.assign({}, d, { edge: side }) : d;
+    }
 
     // Dock state, shared by every screen.
     property bool pinned: false     // keep the panel open and reserve its width
@@ -113,7 +128,8 @@ Singleton {
         function get(): string {
             return JSON.stringify({ kind: root.kind, profile: root.profile,
                                     pinned: root.pinned, expanded: root.expanded, hidden: root.hidden,
-                                    output: root.dockOutput, focusedOutput: Activity.focusedOutput });
+                                    output: root.dockOutput, focusedOutput: Activity.focusedOutput,
+                                    side: root.side, focusSide: Activity.focusSide });
         }
     }
 }

@@ -5,7 +5,7 @@ use crate::claude;
 use crate::rules::Rules;
 use crate::model::{BrowserCtx, Snapshot, Window, Workspace};
 use crate::niri::{self, NiriEvent};
-use crate::{paths, server};
+use crate::{paths, server, side};
 use anyhow::{Context, Result};
 use std::collections::HashMap;
 use std::time::Duration;
@@ -33,6 +33,9 @@ struct Model {
     browser: Option<(u64, BrowserCtx)>,
     claude: claude::Tracker,
     rules: Rules,
+    outputs: HashMap<String, f64>,
+    sides: side::Tracker,
+    focus_side: Option<&'static str>,
 }
 
 impl Model {
@@ -48,6 +51,14 @@ impl Model {
                 }
                 self.windows.insert(w.id, w);
             }
+            NiriEvent::Layouts(changes) => {
+                for (id, layout) in changes {
+                    if let Some(w) = self.windows.get_mut(&id) {
+                        w.layout = Some(layout);
+                    }
+                }
+            }
+            NiriEvent::Outputs(o) => self.outputs = o,
             NiriEvent::WindowClosed(id) => {
                 self.windows.remove(&id);
                 if self.focused == Some(id) {
@@ -85,6 +96,17 @@ impl Model {
                 }
             }
         }
+        self.update_side();
+    }
+
+    fn update_side(&mut self) {
+        let win = self.focused.and_then(|id| self.windows.get(&id));
+        let width = win
+            .and_then(|w| self.workspaces.iter().find(|ws| Some(ws.id) == w.workspace_id))
+            .and_then(|ws| ws.output.as_ref())
+            .and_then(|o| self.outputs.get(o).copied())
+            .unwrap_or(1920.0);
+        self.focus_side = self.sides.update(win, &self.windows, width);
     }
 
     /// The focused window is still open, on the focused workspace.
@@ -111,6 +133,7 @@ impl Model {
             browser,
             workspaces,
             claude,
+            focus_side: self.focus_side,
         }
     }
 }

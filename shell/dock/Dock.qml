@@ -3,12 +3,14 @@ import Quickshell.Wayland
 import QtQuick
 import "../services"
 import "../widgets"
+import "../bar"
 
-// A side dock on one screen edge, chosen by the current activity's layout.
-// At rest it is either a "peek" (a thin glowing strip inside niri's gap, so it
-// covers nothing) or a "rail" (a slim icon column floating over windows).
-// Hover it, or `qa layout toggle`, to slide the full panel out over your
-// windows; `qa layout pin` keeps it open and makes room for it.
+// A side dock that grows out of the frame on one screen edge, chosen by the
+// current activity's layout. It is one blob that morphs between three
+// shapes: a "peek" (a thin glowing nub on the frame, covering nothing), a
+// "rail" (a slim column of live icons) and the full panel. Hover it, or
+// `qa layout toggle`, to swell it out over your windows; `qa layout pin`
+// keeps it open and makes room for it.
 PanelWindow {
     id: dock
     required property var modelData
@@ -16,10 +18,23 @@ PanelWindow {
 
     // Keep the last dock while sliding out after the activity changes.
     property var cfg: ShellLayout.dock || ({ edge: "right", panel: "claude", rest: "peek" })
+    // Changing sides: tuck the blob into the frame, move, then grow it again.
+    property bool moving: false
     Connections {
         target: ShellLayout
-        function onDockChanged() { if (ShellLayout.dock) dock.cfg = ShellLayout.dock; }
+        function onDockChanged() {
+            const d = ShellLayout.dock;
+            if (!d) return;
+            if (d.edge !== dock.cfg.edge && dock.active) { dock.moving = true; move.restart(); }
+            else if (!dock.moving) dock.cfg = d;
+        }
     }
+    Timer {
+        id: move
+        interval: 300
+        onTriggered: { if (ShellLayout.dock) dock.cfg = ShellLayout.dock; dock.moving = false; }
+    }
+    Binding { target: ShellLayout; property: "dockOpen"; value: dock.open; when: dock.here }
     // One dock at a time, on the screen ShellLayout picks (it follows focus).
     readonly property bool here: Quickshell.screens.length < 2 || screen === ShellLayout.dockScreen
     readonly property bool active: here && ShellLayout.dock !== null && !ShellLayout.hidden
@@ -33,9 +48,9 @@ PanelWindow {
     readonly property color tint2: Theme.accent2(tints[panel] || "generic")
     readonly property bool claudeWaiting: Activity.claude.some(s => s.state === "waiting")
 
-    readonly property int inset: Theme.barGap + 4      // matches the bar island's side inset
+    readonly property int inset: Theme.frameThickness
     readonly property int railW: 50
-    readonly property int panelW: 360
+    readonly property int panelW: Theme.dockWidth
     readonly property int glowPad: 26
 
     // Open: pinned, toggled from the keyboard, or hovered.
@@ -50,8 +65,14 @@ PanelWindow {
     anchors { top: true; bottom: true; left: dock.left; right: !dock.left }
     implicitWidth: catching && screen ? screen.width : inset + panelW + glowPad
     // Only a pinned panel makes room; the rail floats over windows, so an
-    // activity change never re-tiles them.
-    exclusiveZone: active && ShellLayout.pinned ? inset + panelW : 0
+    // activity change never re-tiles them. The frame reserves its own edge,
+    // so the room comes from a separate zone window on top of it.
+    exclusionMode: ExclusionMode.Ignore
+    FrameZone {
+        screen: dock.screen
+        edge: dock.left ? "left" : "right"
+        size: dock.active && ShellLayout.pinned ? dock.panelW : 0
+    }
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickadapt-dock"
@@ -71,19 +92,36 @@ PanelWindow {
     Timer { id: unmap; interval: 450; onTriggered: if (!dock.active) dock.mapped = false }
     visible: mapped
 
+    // ── The blob's shape in each state ───────────────────────────────
+    readonly property real innerTop: Theme.barReserve
+    readonly property real innerBottom: height - inset
+    readonly property real peekLen: Math.min(260, height * 0.3)
+    readonly property real railLen: railContent.implicitHeight + 24
+    // The open panel keeps clear of the frame's corners so both fillets show.
+    // Centred inside the frame, with the same room at each end: the fillet, a
+    // short straight, then the frame's own corner.
+    readonly property real endGap: 2 * Theme.frameRadius + 15
+    readonly property real innerMid: (innerTop + innerBottom) / 2
+    readonly property real openLen: innerBottom - innerTop - 2 * endGap
+    readonly property real wantDepth: !active || moving ? 0 : open ? panelW : rail ? railW : 7
+    // Pinned, it is the frame's whole side arm, merged into both corners.
+    readonly property bool pinnedHere: active && open && ShellLayout.pinned
+    readonly property real wantLen: pinnedHere ? innerBottom - innerTop : open ? openLen : rail ? railLen : peekLen
+    readonly property real wantStart: pinnedHere ? innerTop : innerMid - wantLen / 2
+
     // x for something `d` from the docked edge and `w` wide.
     function ex(d, w) { return left ? d : width - d - w; }
 
-    // Input region: the strip/rail at rest, the whole panel (out to the screen
-    // edge) when open.
+    // Input region: the rest shape, padded so the edge is easy to find, or
+    // the whole panel out to the screen edge when open.
     Item {
         id: hit
         readonly property real reach: dock.open ? dock.inset + dock.panelW
-                                    : dock.rail ? dock.inset + dock.railW : dock.inset
+                                    : dock.rail ? dock.inset + dock.railW : dock.inset + 6
         x: dock.ex(0, reach)
         width: dock.active ? reach : 0
-        y: dock.open ? 0 : restBox.y - 20
-        height: dock.open ? dock.height : restBox.height + 40
+        y: dock.open ? 0 : dock.innerMid - dock.wantLen / 2 - 20
+        height: dock.open ? dock.height : dock.wantLen + 40
 
         HoverHandler {
             id: hover
@@ -106,99 +144,107 @@ PanelWindow {
     Timer { id: openDelay; interval: dock.rail ? 140 : 260; onTriggered: dock.hoverOpen = true }
     Timer { id: closeDelay; interval: 380; onTriggered: dock.hoverOpen = false }
 
-    // ── At rest: peek strip or rail ──────────────────────────────────
-    Item {
-        id: restBox
-        readonly property real h: dock.rail ? railContent.implicitHeight + 20 : Math.min(260, dock.height * 0.3)
-        width: dock.rail ? dock.railW : 5
-        height: h
-        x: dock.ex(dock.rail ? dock.inset : 3, width)
-        y: (dock.height - height) / 2
-        opacity: dock.active && !dock.open ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 220 } }
-        transform: Translate {
-            x: dock.active && !dock.open ? 0 : (dock.left ? -24 : 24)
-            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-        }
+    // ── The blob ─────────────────────────────────────────────────────
+    EdgeBlob {
+        id: blob
+        anchors.fill: parent
+        edge: dock.left ? "left" : "right"
+        line: dock.left ? dock.inset : dock.width - dock.inset
+        depth: dock.wantDepth
+        length: dock.wantLen
+        start: dock.wantStart
+        // Merge into the corners once it reaches them.
+        flushStart: dock.pinnedHere && start - dock.innerTop < 1.5
+        flushEnd: dock.pinnedHere && dock.innerBottom - start - length < 1.5
+        Behavior on start { NumberAnimation { duration: Theme.spatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.spatial } }
+        Behavior on depth { NumberAnimation { duration: Theme.spatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.spatial } }
+        Behavior on length { NumberAnimation { duration: Theme.spatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.spatial } }
 
-        // Peek: a glowing pill. Breathes while Claude works, pulses red when it needs you.
+        // Pinned, it is part of the frame, which lights the inner edge itself.
+        glow: dock.pinnedHere ? "transparent" : Theme.alpha(dock.claudeWaiting ? Theme.danger : dock.tint, 0.3)
+    }
+
+    // The blob's face, for laying out what it holds.
+    Item {
+        id: face
+        readonly property real d: Math.max(0, blob.depth)
+        x: dock.ex(dock.inset, d)
+        width: d
+        y: blob.start
+        height: blob.length
+        clip: true
+
+        // Peek: a glowing line along the nub. Breathes while Claude works,
+        // pulses red when it needs you.
         Rectangle {
             id: strip
+            width: 3
+            height: parent.height - 16
+            anchors.centerIn: parent
+            radius: 1.5
             visible: !dock.rail
-            anchors.fill: parent
-            radius: width / 2
+            opacity: dock.active && !dock.open ? 0.75 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.calmMs } }
             gradient: Gradient {
                 GradientStop { position: 0; color: dock.claudeWaiting ? Theme.danger : dock.tint }
                 GradientStop { position: 1; color: dock.claudeWaiting ? Theme.danger : dock.tint2 }
             }
-            opacity: 0.75
             SequentialAnimation on opacity {
-                running: strip.visible && (dock.claudeWaiting || Activity.claude.some(s => s.state === "working"))
+                running: strip.visible && !dock.open
+                         && (dock.claudeWaiting || Activity.claude.some(s => s.state === "working"))
                 loops: Animation.Infinite
                 NumberAnimation { to: 1.0; duration: dock.claudeWaiting ? 500 : 1400; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 0.35; duration: dock.claudeWaiting ? 500 : 1400; easing.type: Easing.InOutSine }
-                onRunningChanged: if (!running) strip.opacity = 0.75
             }
         }
 
-        // Rail: a slim glass column of live icons.
-        Glass {
-            visible: dock.rail
-            anchors.fill: parent
-            radius: dock.railW / 2
-            tint: dock.claudeWaiting ? Theme.danger : dock.tint
-            glow: 0.28
-            Loader {
-                id: railContent
-                anchors.centerIn: parent
-                width: dock.railW
-                active: dock.rail && dock.mapped
-                source: "panels/" + dock.panel + "/Rail.qml"
+        // Rail: live icons, centred on the blob.
+        Loader {
+            id: railContent
+            width: dock.railW
+            x: dock.left ? parent.width - width : 0
+            anchors.verticalCenter: parent.verticalCenter
+            active: dock.rail && dock.mapped
+            source: "panels/" + dock.panel + "/Rail.qml"
+            opacity: dock.rail && dock.active && !dock.open ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.calmMs } }
+        }
+
+        // Open: the full panel, held against the blob's outer face so it rides
+        // out with it.
+        Item {
+            id: full
+            width: dock.panelW
+            height: parent.height
+            x: dock.left ? parent.width - width : 0
+            opacity: dock.open ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Theme.calmMs } }
+
+            // Pin, top corner.
+            IconButton {
+                z: 2
+                anchors { top: parent.top; topMargin: 12; right: parent.right; rightMargin: 12 }
+                size: 26
+                icon: "push_pin"
+                tint: dock.tint
+                opacity: ShellLayout.pinned ? 1 : 0.6
+                onClicked: ShellLayout.pinned = !ShellLayout.pinned
             }
-        }
-    }
 
-    // ── Open: the full panel ─────────────────────────────────────────
-    Glass {
-        id: full
-        width: dock.panelW
-        y: Theme.barGap
-        height: dock.height - y - Theme.barGap - 4
-        x: dock.ex(dock.inset, width)
-        tint: dock.tint
-        glow: 0.32
-        wash: 0.05
-        radius: 18
-        opacity: dock.open ? 1 : 0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
-        transform: Translate {
-            x: dock.open ? 0 : (dock.left ? -1 : 1) * (dock.panelW * 0.35)
-            Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-        }
+            // Swallow clicks on the panel so they never reach the catcher.
+            MouseArea { anchors.fill: parent }
 
-        // Pin, top corner.
-        IconButton {
-            z: 2
-            anchors { top: parent.top; topMargin: 12; right: parent.right; rightMargin: 12 }
-            size: 26
-            icon: "push_pin"
-            tint: dock.tint
-            opacity: ShellLayout.pinned ? 1 : 0.6
-            onClicked: ShellLayout.pinned = !ShellLayout.pinned
-        }
-
-        // Swallow clicks on the glass so they never reach the catcher.
-        MouseArea { anchors.fill: parent }
-
-        FocusScope {
-            anchors.fill: parent
-            focus: dock.open
-            Keys.onEscapePressed: if (!ShellLayout.pinned) dock.close()
-            Loader {
-                anchors { fill: parent; margins: 16 }
-                active: dock.mapped
-                source: "panels/" + dock.panel + "/Panel.qml"
+            FocusScope {
+                anchors.fill: parent
+                focus: dock.open
+                Keys.onEscapePressed: if (!ShellLayout.pinned) dock.close()
+                Loader {
+                    anchors { fill: parent; margins: 16 }
+                    active: dock.mapped
+                    source: "panels/" + dock.panel + "/Panel.qml"
+                }
             }
         }
     }

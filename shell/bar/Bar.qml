@@ -1,38 +1,78 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Effects
 import "../services"
 import "../widgets"
 import "context"
 
-// A floating glass island along the top edge. Its glow, tint and border follow
-// the current activity; a light sweeps along the bottom while Claude works,
-// and the border pulses red when a session needs you.
+// The frame: one solid surface around the whole screen with rounded inner
+// corners, so windows sit in a soft-edged hole. The bar is its top arm.
+// Panels grow out of the frame's inner edge (see EdgeBlob). The inner edge
+// glows in the current activity's colours, a light runs along the bar's edge
+// while Claude works, and the glow pulses red when a session needs you.
 PanelWindow {
     id: bar
     required property var modelData
     screen: modelData
 
-    anchors { top: true; left: true; right: true }
-    implicitHeight: Theme.barGap + Theme.barHeight + 18   // extra room for the glow
-    // Auto-hide (per activity, see Layout): reserve nothing, tuck the island up
-    // out of sight, and leave a small accent lip at the top edge. Touch the top
-    // edge to bring it back; it also comes back while Claude needs you.
-    // Only the focused screen's bar steps aside for video; others stay put.
-    readonly property bool autohide: ShellLayout.barAutohide && Activity.isFocusedScreen(screen)
-    property bool hoverReveal: false
-    readonly property bool revealed: !autohide || hoverReveal || claudeWaiting
-                                     || Tray.open || Sys.panelOpen || Notifs.centerOpen || Launcher.open
-    exclusiveZone: autohide ? 0 : Theme.barReserve
+    anchors { top: true; bottom: true; left: true; right: true }
+    exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.namespace: "quickadapt-bar"
     mask: Region { item: hitArea }
 
+    // Auto-hide (per activity, see Layout): the top arm thins to the frame's
+    // width and the bar slides up out of sight, leaving a small accent lip.
+    // Touch the top edge to bring it back; it also comes back while Claude
+    // needs you. Only the focused screen's bar steps aside for video.
+    readonly property bool autohide: ShellLayout.barAutohide && Activity.isFocusedScreen(screen)
+    property bool hoverReveal: false
+    readonly property bool revealed: !autohide || hoverReveal || claudeWaiting
+                                     || Tray.open || Sys.panelOpen || Notifs.centerOpen || Launcher.open
+
+    readonly property int t: Theme.frameThickness
+    // The top arm's height, eased between the bar and a plain frame edge.
+    property real top: revealed ? Theme.barHeight : t
+    Behavior on top { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+
+    // A pinned side dock becomes the frame's side arm, the full height of the
+    // screen like the bar is its full width; the dock draws its panel there.
+    readonly property bool dockPinned: ShellLayout.pinned && ShellLayout.dock !== null && !ShellLayout.hidden
+                                       && (Quickshell.screens.length < 2 || screen === ShellLayout.dockScreen)
+    property real armL: t + (dockPinned && ShellLayout.dock.edge === "left" ? Theme.dockWidth : 0)
+    property real armR: t + (dockPinned && ShellLayout.dock.edge !== "left" ? Theme.dockWidth : 0)
+    Behavior on armL { NumberAnimation { duration: Theme.spatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.spatial } }
+    Behavior on armR { NumberAnimation { duration: Theme.spatialMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.spatial } }
+
+    // Exclusive zones come from four empty windows, one per edge: this one
+    // covers the screen and must ignore them.
+    readonly property var zones: [
+        { edge: "top", size: autohide ? t : Theme.barReserve },
+        { edge: "left", size: t }, { edge: "right", size: t }, { edge: "bottom", size: t }
+    ]
+    Variants {
+        model: bar.zones
+        PanelWindow {
+            required property var modelData
+            screen: bar.screen
+            anchors {
+                top: modelData.edge === "top"; bottom: modelData.edge === "bottom"
+                left: modelData.edge === "left"; right: modelData.edge === "right"
+            }
+            implicitWidth: 1; implicitHeight: 1
+            exclusiveZone: modelData.size
+            color: "transparent"
+            mask: Region {}
+            WlrLayershell.namespace: "quickadapt-frame-zone"
+        }
+    }
+
     Item {
         id: hitArea
         width: parent.width
-        height: bar.revealed ? island.y + island.height + 4 : 4
+        height: bar.revealed ? Theme.barHeight : Math.max(4, bar.t)
         HoverHandler {
             onHoveredChanged: {
                 if (hovered) { hideDelay.stop(); showDelay.restart(); }
@@ -42,6 +82,49 @@ PanelWindow {
     }
     Timer { id: showDelay; interval: 120; onTriggered: bar.hoverReveal = true }
     Timer { id: hideDelay; interval: 600; onTriggered: bar.hoverReveal = false }
+
+    AnimatedAccent { id: acc }
+    readonly property bool claudeBusy: Activity.claude.some(s => s.state === "working")
+    readonly property bool claudeWaiting: Activity.claude.some(s => s.state === "waiting")
+
+    // ── The frame ────────────────────────────────────────────────────
+    Item {
+        id: frame
+        anchors.fill: parent
+        // The glow that the frame casts onto the screen inside it.
+        property real glow: 0.3
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowBlur: 1.0
+            blurMax: 28
+            shadowScale: 1.0
+            shadowColor: Theme.alpha(bar.claudeWaiting ? Theme.danger : acc.a1, frame.glow)
+        }
+        SequentialAnimation on glow {
+            running: bar.claudeWaiting
+            loops: Animation.Infinite
+            NumberAnimation { to: 0.9; duration: 600; easing.type: Easing.InOutSine }
+            NumberAnimation { to: 0.25; duration: 600; easing.type: Easing.InOutSine }
+            onRunningChanged: if (!running) frame.glow = 0.3
+        }
+
+        Shape {
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                fillColor: Theme.frame
+                fillRule: ShapePath.OddEvenFill
+                strokeColor: "transparent"
+                PathRectangle { x: 0; y: 0; width: frame.width; height: frame.height }
+                PathRectangle {
+                    x: bar.armL; y: bar.top
+                    width: frame.width - bar.armL - bar.armR; height: frame.height - bar.top - bar.t
+                    radius: Theme.frameRadius
+                }
+            }
+        }
+    }
 
     // The lip shown while hidden.
     Rectangle {
@@ -59,109 +142,67 @@ PanelWindow {
         }
     }
 
-    AnimatedAccent { id: acc }
-    readonly property bool claudeBusy: Activity.claude.some(s => s.state === "working")
-    readonly property bool claudeWaiting: Activity.claude.some(s => s.state === "waiting")
-
-    // Soft coloured glow under the island.
-    RectangularShadow {
-        anchors.fill: island
-        radius: island.radius
-        blur: 22
-        spread: -2
-        offset.y: 3
-        color: Theme.alpha(bar.claudeWaiting ? Theme.danger : acc.a1, 0.33)
-        Behavior on color { ColorAnimation { duration: 400 } }
-    }
-
-    Rectangle {
-        id: island
-        x: Theme.barGap + 4
-        y: bar.revealed ? Theme.barGap : -(Theme.barHeight + 30)
-        Behavior on y { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-        width: parent.width - 2 * x
-        height: Theme.barHeight
-        radius: Theme.radius
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.glassHi }
-            GradientStop { position: 1; color: Theme.glass }
-        }
-        border.width: 1
-        border.color: Theme.alpha(acc.a1, 0.30)
-
-        // Accent wash from the left, a cooler echo on the right.
+    // Light sweep along the bar's inner edge while any Claude session works.
+    Item {
+        x: bar.armL + Theme.frameRadius; width: parent.width - x - bar.armR - Theme.frameRadius
+        y: bar.top - 1.5; height: 1.5
+        clip: true
+        visible: bar.claudeBusy
         Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.alpha(acc.a1, 0.26) }
-                GradientStop { position: 0.35; color: Theme.alpha(acc.a1, 0.0) }
-                GradientStop { position: 0.75; color: Theme.alpha(acc.a2, 0.0) }
-                GradientStop { position: 1.0; color: Theme.alpha(acc.a2, 0.12) }
-            }
-        }
-
-        // Glass highlight along the top edge.
-        Rectangle {
-            x: parent.radius; width: parent.width - 2 * parent.radius
-            y: 1; height: 1
+            id: sweep
+            width: parent.width * 0.28
+            height: parent.height
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: "transparent" }
-                GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.10) }
+                GradientStop { position: 0.5; color: Theme.accent2("claude") }
                 GradientStop { position: 1; color: "transparent" }
             }
-        }
-
-        // "Needs you" pulse on the border.
-        Rectangle {
-            id: pulse
-            anchors.fill: parent
-            radius: parent.radius
-            color: "transparent"
-            border.width: 1.5
-            border.color: Theme.danger
-            opacity: 0
-            SequentialAnimation on opacity {
-                running: bar.claudeWaiting
+            NumberAnimation on x {
+                running: bar.claudeBusy
                 loops: Animation.Infinite
-                NumberAnimation { to: 0.9; duration: 600; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0.15; duration: 600; easing.type: Easing.InOutSine }
-                onRunningChanged: if (!running) pulse.opacity = 0
+                from: -sweep.width; to: sweep.parent.width
+                duration: 1800
+                easing.type: Easing.InOutQuad
             }
         }
+    }
 
-        // Light sweep along the bottom while any Claude session is working.
-        Item {
-            x: parent.radius; width: parent.width - 2 * parent.radius
-            y: parent.height - 2; height: 1.5
-            clip: true
-            visible: bar.claudeBusy
-            Rectangle {
-                id: sweep
-                width: parent.width * 0.28
-                height: parent.height
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: "transparent" }
-                    GradientStop { position: 0.5; color: Theme.accent2("claude") }
-                    GradientStop { position: 1; color: "transparent" }
-                }
-                NumberAnimation on x {
-                    running: bar.claudeBusy
-                    loops: Animation.Infinite
-                    from: -sweep.width; to: sweep.parent.width
-                    duration: 1800
-                    easing.type: Easing.InOutQuad
-                }
+    // ── The bar: the top arm's contents ──────────────────────────────
+    Item {
+        id: island
+        width: parent.width
+        height: Theme.barHeight
+        y: bar.top - Theme.barHeight
+        opacity: bar.revealed ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+
+        // Soft accent light behind each end.
+        Rectangle {
+            x: bar.t; y: 5; height: parent.height - 10
+            width: Math.min(420, parent.width * 0.3)
+            radius: height / 2
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Theme.alpha(acc.a1, 0.20) }
+                GradientStop { position: 1.0; color: Theme.alpha(acc.a1, 0.0) }
+            }
+        }
+        Rectangle {
+            x: parent.width - width - bar.t; y: 5; height: parent.height - 10
+            width: Math.min(320, parent.width * 0.2)
+            radius: height / 2
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: Theme.alpha(acc.a2, 0.0) }
+                GradientStop { position: 1.0; color: Theme.alpha(acc.a2, 0.10) }
             }
         }
 
         // ── Left: activity + workspaces ────────────────────────────────
         Row {
             id: left
-            anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter }
+            anchors { left: parent.left; leftMargin: bar.t + 6; verticalCenter: parent.verticalCenter }
             spacing: 10
             ActivityBadge { accent: acc }
             Workspaces { output: bar.screen ? bar.screen.name : ""; accent: acc }
@@ -194,7 +235,7 @@ PanelWindow {
         // ── Right: sessions, notifications, clock ──────────────────────
         Row {
             id: right
-            anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+            anchors { right: parent.right; rightMargin: bar.t + 8; verticalCenter: parent.verticalCenter }
             spacing: 8
             PrivacyIndicator {}
             ClaudeSessions {}

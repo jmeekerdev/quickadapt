@@ -27,11 +27,25 @@ Singleton {
     readonly property string monoFont: "monospace"
     readonly property string iconFont: "Material Symbols Rounded"
 
-    // Bar geometry: a floating, rounded island with room around it for a glow.
+    // The frame: one solid surface around the whole screen. The bar is its top
+    // arm, and panels grow out of its inner edge with concave joins.
+    readonly property color frame: Qt.rgba(0.075, 0.075, 0.105, 1)
+    readonly property int frameThickness: 8
+    readonly property int frameRadius: 20     // inner corners, and panel joins
+
+    // Bar geometry: the frame's top arm.
     readonly property int barHeight: 38
-    readonly property int barGap: 6            // space above / beside the island
-    readonly property int barReserve: barHeight + barGap + 2   // exclusive zone
+    readonly property int dockWidth: 360      // the side dock's open panel
+    readonly property int barGap: frameThickness - 4   // legacy: side inset is barGap + 4
+    readonly property int barReserve: barHeight        // exclusive zone
     readonly property int radius: 13
+
+    // Motion: surfaces that move use a springy curve with a little overshoot,
+    // fades and colours a calm one.
+    readonly property var spatial: [0.38, 1.21, 0.22, 1.0, 1, 1]
+    readonly property var calm: [0.2, 0.0, 0.0, 1.0, 1, 1]
+    readonly property int spatialMs: 500
+    readonly property int calmMs: 250
 
     readonly property var accents: ({
         idle: "#8a8a99",

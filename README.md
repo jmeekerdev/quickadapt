@@ -247,21 +247,22 @@ pinned entries.
 ## Layouts
 
 The screen layout follows the activity too. Some activities put a side dock on
-one edge of the screen. The bar stays up everywhere by default; a fullscreen
+the side of the screen your focused window is on, so reaching it never crosses
+(and focuses) another window. The bar stays up everywhere by default; a fullscreen
 window (a fullscreen video, say) covers it, and `autohide` tucks it away
 entirely:
 
 | Activity | Bar | Dock |
 |---|---|---|
-| Claude | full | right rail: every session, the ones that need you first |
-| coding, terminal | full | right peek: CPU and memory graphs, temperature, Claude sessions |
-| email, chat | full | left peek: date, month calendar, recent notifications |
-| video | full | right peek: now playing, seek, transport, volume |
-| call (the call window focused) | full | right rail: call timer, big mute button, mic and output volume, what's being captured, held notifications |
-| browsing | full | left peek: the current tab (copy its link, or as Markdown) and recent clipboard entries |
+| Claude | full | peek: every session, the ones that need you first |
+| coding, terminal | full | peek: CPU and memory graphs, temperature, Claude sessions |
+| email, chat | full | peek: date, month calendar, recent notifications |
+| video | full | peek: now playing, seek, transport, volume |
+| call (the call window focused) | full | rail: call timer, big mute button, mic and output volume, what's being captured, held notifications |
+| browsing | full | peek: the current tab (copy its link, or as Markdown) and recent clipboard entries |
 | anything else | full | none |
 
-A **peek** is a thin glowing strip inside niri's window gap, so it covers
+A **peek** is a thin glowing strip on the screen's frame, so it covers
 nothing; it breathes while Claude works and pulses red when a session needs
 you. A **rail** is a slim column of live icons floating over the window
 edge; neither reserves space, so windows never shift when it comes and goes. Hover
@@ -287,6 +288,7 @@ replaces that activity's defaults:
 
 `bar` is `full` or `autohide`; `panel` is `claude`, `dev`, `inbox`, `media`,
 `meeting` or `browse`; the call layout's key is `meeting`;
+`edge` is `auto` (beside the focused window, the default), `left` or `right`;
 `rest` is `peek` or `rail`. `qa layout preview <activity>` shows an activity's
 layout without switching to it (`qa layout preview ""` to stop), and
 `qa layout get` prints the current one. `qa layout set <activity> '<json>'` stores one

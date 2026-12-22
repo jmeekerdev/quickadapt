@@ -21,7 +21,7 @@ RowLayout {
         const d = p.dock;
         const bar = p.bar === "autohide" ? "Auto-hide bar" : "";
         if (!d) return bar || "Bar only";
-        const s = `${panelLabels[d.panel] || d.panel} ${d.rest === "rail" ? "rail" : "strip"}, ${d.edge}`;
+        const s = `${panelLabels[d.panel] || d.panel} ${d.rest === "rail" ? "rail" : "strip"}, ${d.edge === "auto" ? "beside window" : d.edge}`;
         return bar ? s + " · " + bar.toLowerCase() : s;
     }
 
@@ -159,11 +159,14 @@ RowLayout {
         }
         Field {
             title: "Side dock"
-            hint: "A panel on a screen edge for this activity"
+            hint: page.dock && page.dock.edge === "auto"
+                  ? "Beside the focused window, so reaching it never crosses another window"
+                  : "A panel on a screen edge for this activity"
             Segmented {
                 tint: page.tint
                 value: page.dock ? page.dock.edge : "none"
-                options: [{ value: "none", label: "None" }, { value: "left", label: "Left", icon: "align_horizontal_left" },
+                options: [{ value: "none", label: "None" }, { value: "auto", label: "Beside window", icon: "swap_horiz" },
+                          { value: "left", label: "Left", icon: "align_horizontal_left" },
                           { value: "right", label: "Right", icon: "align_horizontal_right" }]
                 onPicked: v => page.setDock(v === "none" ? null : { edge: v })
             }
@@ -222,7 +225,7 @@ RowLayout {
         readonly property int railW: d && d.rest === "rail" ? 18 : 0
         readonly property int barH: auto ? 0 : 14
         readonly property int padL: 6 + (d && d.edge === "left" ? railW : 0)
-        readonly property int padR: 6 + (d && d.edge === "right" ? railW : 0)
+        readonly property int padR: 6 + (d && d.edge !== "left" ? railW : 0)
 
         // Bar (or the thin hint of an auto-hiding one).
         Rectangle {

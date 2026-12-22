@@ -14,6 +14,8 @@ Singleton {
     property string detail: ""
     property int rule: -1           // index of the user rule that matched (Rules.list), or -1
     property var focused: null
+    // Which half of its screen the focused window is in ("left"/"right").
+    property string focusSide: ""
     property var browser: null
     property var workspaces: []
     // Claude Code sessions: { session_id, state: idle|working|waiting, project, message, window_id, since }
@@ -63,6 +65,7 @@ Singleton {
         root.detail = msg.activity.detail || "";
         root.rule = msg.activity.rule ?? -1;
         root.focused = msg.focused;
+        if (msg.focus_side) root.focusSide = msg.focus_side;
         root.browser = msg.browser;
     }
 

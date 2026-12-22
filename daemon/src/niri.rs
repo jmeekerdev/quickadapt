@@ -1,7 +1,8 @@
 //! Follows niri's IPC event stream (`niri msg -j event-stream`).
 
 use crate::core::Event;
-use crate::model::{Window, Workspace};
+use crate::model::{Window, WindowLayout, Workspace};
+use std::collections::HashMap;
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 use std::process::Stdio;
@@ -15,6 +16,9 @@ pub enum NiriEvent {
     Windows(Vec<Window>),
     WindowChanged(Window),
     WindowClosed(u64),
+    Layouts(Vec<(u64, WindowLayout)>),
+    /// Logical width of each output, by name.
+    Outputs(HashMap<String, f64>),
     Focus(Option<u64>),
     Workspaces(Vec<Workspace>),
     WorkspaceActivated { id: u64, focused: bool },
@@ -32,6 +36,12 @@ pub async fn run(tx: mpsc::Sender<Event>) {
 }
 
 async fn stream_once(tx: &mpsc::Sender<Event>) -> Result<()> {
+    // The event stream says nothing about outputs; ask once per connection.
+    if let Some(outputs) = outputs().await {
+        if tx.send(Event::Niri(NiriEvent::Outputs(outputs))).await.is_err() {
+            return Ok(());
+        }
+    }
     let mut child = Command::new("niri")
         .args(["msg", "-j", "event-stream"])
         .stdout(Stdio::piped())
@@ -50,6 +60,21 @@ async fn stream_once(tx: &mpsc::Sender<Event>) -> Result<()> {
     bail!("event stream ended")
 }
 
+async fn outputs() -> Option<HashMap<String, f64>> {
+    let out = Command::new("niri").args(["msg", "-j", "outputs"]).output().await.ok()?;
+    parse_outputs(&String::from_utf8_lossy(&out.stdout))
+}
+
+fn parse_outputs(json: &str) -> Option<HashMap<String, f64>> {
+    let v: Value = serde_json::from_str(json).ok()?;
+    Some(
+        v.as_object()?
+            .iter()
+            .filter_map(|(name, o)| Some((name.clone(), o.get("logical")?.get("width")?.as_f64()?)))
+            .collect(),
+    )
+}
+
 fn parse(line: &str) -> Option<NiriEvent> {
     let v: Value = serde_json::from_str(line).ok()?;
     let (name, body) = v.as_object()?.iter().next()?;
@@ -60,6 +85,9 @@ fn parse(line: &str) -> Option<NiriEvent> {
             NiriEvent::WindowChanged(serde_json::from_value(field("window")?).ok()?)
         }
         "WindowClosed" => NiriEvent::WindowClosed(body.get("id")?.as_u64()?),
+        "WindowLayoutsChanged" => {
+            NiriEvent::Layouts(serde_json::from_value(field("changes")?).ok()?)
+        }
         "WindowFocusChanged" => NiriEvent::Focus(body.get("id").and_then(Value::as_u64)),
         "WorkspacesChanged" => {
             NiriEvent::Workspaces(serde_json::from_value(field("workspaces")?).ok()?)
@@ -95,6 +123,16 @@ mod tests {
             Some(NiriEvent::WindowChanged(w)) => assert_eq!(w.app_id.as_deref(), Some("kitty")),
             other => panic!("{other:?}"),
         }
+        let l = r#"{"WindowLayoutsChanged":{"changes":[[3,{"pos_in_scrolling_layout":[2,1],"tile_size":[937.3,1214.0],"window_size":[937,1214],"tile_pos_in_workspace_view":null,"window_offset_in_tile":[0.0,0.0]}]]}}"#;
+        match parse(l) {
+            Some(NiriEvent::Layouts(c)) => {
+                assert_eq!(c[0].0, 3);
+                assert_eq!(c[0].1.pos_in_scrolling_layout, Some((2, 1)));
+            }
+            other => panic!("{other:?}"),
+        }
+        let o = parse_outputs(r#"{"eDP-1":{"name":"eDP-1","logical":{"x":0,"y":0,"width":1920,"height":1280,"scale":1.5}}}"#).unwrap();
+        assert_eq!(o["eDP-1"], 1920.0);
         assert!(parse(r#"{"OverviewOpenedOrClosed":{"is_open":false}}"#).is_none());
     }
 }

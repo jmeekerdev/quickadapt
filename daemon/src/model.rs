@@ -14,6 +14,23 @@ pub struct Window {
     pub workspace_id: Option<u64>,
     #[serde(default)]
     pub is_focused: bool,
+    #[serde(default)]
+    pub is_floating: bool,
+    /// Where niri placed it; used to tell which side of the screen it is on.
+    #[serde(default, skip_serializing)]
+    pub layout: Option<WindowLayout>,
+}
+
+/// niri's `WindowLayout`: a tiled window's column and size, or a floating
+/// window's position in the workspace view.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct WindowLayout {
+    #[serde(default)]
+    pub pos_in_scrolling_layout: Option<(usize, usize)>,
+    #[serde(default)]
+    pub tile_size: (f64, f64),
+    #[serde(default)]
+    pub tile_pos_in_workspace_view: Option<(f64, f64)>,
 }
 
 /// A niri workspace (subset of niri's IPC `Workspace`).
@@ -131,6 +148,8 @@ pub struct Snapshot {
     pub browser: Option<BrowserCtx>,
     pub workspaces: Vec<Workspace>,
     pub claude: Vec<ClaudeSession>,
+    /// Which half of its screen the focused window is in: "left" or "right".
+    pub focus_side: Option<&'static str>,
 }
 
 /// A prompt the user sent, trimmed to its first line.

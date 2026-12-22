@@ -8,6 +8,7 @@ mod niri;
 mod paths;
 mod procs;
 mod server;
+mod side;
 
 use anyhow::{bail, Context, Result};
 use std::path::Path;
