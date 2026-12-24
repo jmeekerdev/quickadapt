@@ -36,6 +36,10 @@ Singleton {
             + "        active-color \"" + hex(from) + "\"\n"
             + "        active-gradient from=\"" + hex(from) + "\" to=\"" + hex(to) + "\" angle=45\n"
             + "    }\n"
+            + "}\n"
+            // Otherwise niri fills the ring in behind windows, showing through translucent terminals.
+            + "window-rule {\n"
+            + "    draw-border-with-background false\n"
             + "}\n";
     }
 
