@@ -70,6 +70,14 @@ PanelWindow {
     }
 
 
+    // The frame has put its first frame on screen (so it has mapped).
+    property bool framed: false
+    Connections {
+        target: frame.Window.window
+        enabled: !bar.framed
+        function onFrameSwapped() { bar.framed = true; }
+    }
+
     AnimatedAccent { id: acc }
     readonly property bool claudeBusy: Activity.claude.some(s => s.state === "working")
     readonly property bool claudeWaiting: Activity.claude.some(s => s.state === "waiting")
@@ -118,6 +126,8 @@ PanelWindow {
     PanelWindow {
         id: strip
         screen: bar.screen
+        // niri stacks surfaces in the order they map, so map only once the frame is up.
+        visible: bar.framed
         anchors { top: true; left: true; right: true }
         implicitHeight: Theme.barHeight
         exclusionMode: ExclusionMode.Ignore
