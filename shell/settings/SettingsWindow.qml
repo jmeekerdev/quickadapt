@@ -206,11 +206,28 @@ PanelWindow {
                     anchors { fill: parent; margins: 22; rightMargin: 44 }
                     visible: Prefs.page === "notifications"
                 }
-                AppearancePage {
-                    id: appearance
-                    onFinished: card.forceActiveFocus()
+                // Taller than the window, so it scrolls.
+                Flickable {
+                    id: appearanceScroll
                     anchors { fill: parent; margins: 22; rightMargin: 44 }
                     visible: Prefs.page === "appearance"
+                    clip: true
+                    contentHeight: appearance.implicitHeight
+                    boundsBehavior: Flickable.StopAtBounds
+                    AppearancePage {
+                        id: appearance
+                        width: appearanceScroll.width
+                        onFinished: card.forceActiveFocus()
+                    }
+                }
+                // Where you are in it.
+                Rectangle {
+                    readonly property real ratio: appearanceScroll.height / Math.max(1, appearanceScroll.contentHeight)
+                    visible: appearanceScroll.visible && ratio < 1
+                    x: parent.width - 30; width: 3; radius: 1.5
+                    y: appearanceScroll.y + appearanceScroll.visibleArea.yPosition * appearanceScroll.height
+                    height: ratio * appearanceScroll.height
+                    color: Theme.alpha(Theme.fg, 0.25)
                 }
             }
         }

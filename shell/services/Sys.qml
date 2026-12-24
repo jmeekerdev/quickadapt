@@ -67,6 +67,14 @@ Singleton {
         running: true
         stdout: StdioCollector { onStreamFinished: root.parsePower(text) }
     }
+    // Plugging in or out shows up at once through udev; the timer below keeps
+    // the charge level current.
+    Process {
+        command: ["udevadm", "monitor", "--udev", "--subsystem-match=power_supply"]
+        running: true
+        stdout: SplitParser { onRead: plugged.restart() }
+    }
+    Timer { id: plugged; interval: 300; onTriggered: power.running = true }
     Timer {
         interval: root.onAc ? 15000 : 30000
         running: true
