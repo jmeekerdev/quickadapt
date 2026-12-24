@@ -194,6 +194,21 @@ ColumnLayout {
         }
     }
 
+    Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.hairline }
+
+    SectionTitle { text: "Power" }
+    Field {
+        title: "Switch profile with the charger"
+        hint: !Power.available ? "Needs power-profiles-daemon"
+            : !Sys.hasBattery ? "Only on machines with a battery"
+            : Prefs.autoProfile ? "Performance plugged in, Balanced on battery. A profile picked by hand holds until the next plug or unplug"
+            : "Off: the profile only changes when you pick one"
+        Toggle {
+            tint: page.tint
+            checked: Prefs.autoProfile
+            onToggled: Prefs.set("autoProfile", Prefs.autoProfile ? undefined : true)
+        }
+    }
     Field {
         title: "Looping animations"
         hint: Prefs.motion === "battery" ? "Paused on battery and in the power-saver profile"

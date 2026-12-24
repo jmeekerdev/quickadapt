@@ -12,7 +12,8 @@ pragma Singleton
 //     "niriColors": true,                      // niri's focus ring follows the activity
 //     "termColors": true,                      // kitty/Alacritty windows in their activity's colours
 //     "termOpacity": 0.92,                     // their background opacity
-//     "motion": "battery" }                    // looping animations: full | battery (paused on battery) | calm
+//     "motion": "battery",                     // looping animations: full | battery (paused on battery) | calm
+//     "autoProfile": true }                    // power profile follows the charger (Power.qml)
 import Quickshell
 import Quickshell.Io
 import QtQuick
@@ -47,6 +48,7 @@ Singleton {
     readonly property bool termColors: cfg.termColors === true
     readonly property real termOpacity: typeof cfg.termOpacity === "number" ? Math.max(0.3, Math.min(1, cfg.termOpacity)) : 0.92
     readonly property string motion: ["full", "calm"].indexOf(cfg.motion) !== -1 ? cfg.motion : "battery"
+    readonly property bool autoProfile: cfg.autoProfile === true
     // The Qt time format for the chosen clock.
     readonly property string timeFormat: clock24 ? "HH:mm" : "h:mm AP"
     // The time without AM/PM, for big clocks. ("h" alone would be 24-hour:
