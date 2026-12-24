@@ -20,7 +20,7 @@ Row {
             radius: 1.5
             color: eq.color
             SequentialAnimation on height {
-                running: eq.playing
+                running: eq.playing && Motion.loops
                 loops: Animation.Infinite
                 NumberAnimation { to: 14; duration: barItem.modelData; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 4 + barItem.index * 2; duration: barItem.modelData * 0.8; easing.type: Easing.InOutSine }

@@ -67,16 +67,18 @@ Rectangle {
 
                 // Needs-attention dot.
                 Rectangle {
+                    id: dot
                     visible: cell.attention
                     anchors { right: parent.right; top: parent.top; margins: 2 }
                     width: 7; height: 7; radius: 3.5
                     color: pill.accent.a1
                     border.width: 1; border.color: Theme.glassHi
                     SequentialAnimation on opacity {
-                        running: cell.attention
+                        running: cell.attention && Motion.loops
                         loops: Animation.Infinite
                         NumberAnimation { to: 0.3; duration: 700; easing.type: Easing.InOutSine }
                         NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+                        onRunningChanged: if (!running) dot.opacity = 1
                     }
                 }
 

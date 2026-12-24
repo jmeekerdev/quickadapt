@@ -194,6 +194,22 @@ ColumnLayout {
         }
     }
 
+    Field {
+        title: "Looping animations"
+        hint: Prefs.motion === "battery" ? "Paused on battery and in the power-saver profile"
+            : Prefs.motion === "calm" ? "Always paused; urgent alerts still move" : "Always on"
+        Segmented {
+            tint: page.tint
+            value: Prefs.motion
+            options: [
+                { value: "full", label: "Always" },
+                { value: "battery", label: "Save battery", icon: "battery_saver" },
+                { value: "calm", label: "Off" }
+            ]
+            onPicked: v => Prefs.set("motion", v === "battery" ? undefined : v)
+        }
+    }
+
     Rectangle { Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 1; color: Theme.hairline }
 
     SectionTitle { text: "Wallpaper" }

@@ -59,15 +59,17 @@ Rectangle {
 
     // State bar on the leading edge.
     Rectangle {
+        id: stateBar
         x: 0; y: 10
         width: 3; height: parent.height - 20
         radius: 1.5
         color: card.waiting || card.working ? card.tint : Theme.alpha(Theme.muted, 0.5)
         SequentialAnimation on opacity {
-            running: card.working
+            running: card.working && Motion.loops
             loops: Animation.Infinite
             NumberAnimation { to: 0.3; duration: 900; easing.type: Easing.InOutSine }
             NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
+            onRunningChanged: if (!running) stateBar.opacity = 1
         }
     }
 

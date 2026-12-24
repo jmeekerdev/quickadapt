@@ -57,7 +57,7 @@ Rectangle {
                 sourceSize: Qt.size(40, 40)
                 visible: status === Image.Ready
                 RotationAnimation on rotation {
-                    running: Media.playing && art.visible
+                    running: Media.playing && art.visible && Motion.loops
                     from: 0; to: 360; duration: 12000
                     loops: Animation.Infinite
                 }

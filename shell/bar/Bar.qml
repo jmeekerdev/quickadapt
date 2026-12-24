@@ -20,8 +20,8 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    WlrLayershell.namespace: "quickadapt-bar"
-    mask: Region { item: hitArea }
+    WlrLayershell.namespace: "quickadapt-frame"
+    mask: Region {}   // no input: the strip window (below) takes it
 
     // Auto-hide (per activity, see Layout): the top arm thins to the frame's
     // width and the bar slides up out of sight, leaving a small accent lip.
@@ -69,21 +69,6 @@ PanelWindow {
         }
     }
 
-    Item {
-        id: hitArea
-        width: parent.width
-        height: bar.revealed ? Theme.barHeight : Math.max(4, bar.t)
-    }
-    // On the window, not hitArea: the bar's buttons take hover themselves and
-    // would read as the pointer leaving. Input only arrives inside the mask.
-    HoverHandler {
-        onHoveredChanged: {
-            if (hovered) { hideDelay.stop(); showDelay.restart(); }
-            else { showDelay.stop(); hideDelay.restart(); }
-        }
-    }
-    Timer { id: showDelay; interval: 120; onTriggered: bar.hoverReveal = true }
-    Timer { id: hideDelay; interval: 600; onTriggered: bar.hoverReveal = false }
 
     AnimatedAccent { id: acc }
     readonly property bool claudeBusy: Activity.claude.some(s => s.state === "working")
@@ -104,7 +89,7 @@ PanelWindow {
             shadowColor: Theme.alpha(bar.claudeWaiting ? Theme.danger : acc.a1, frame.glow)
         }
         SequentialAnimation on glow {
-            running: bar.claudeWaiting
+            running: bar.claudeWaiting && Motion.loops
             loops: Animation.Infinite
             NumberAnimation { to: 0.9; duration: 600; easing.type: Easing.InOutSine }
             NumberAnimation { to: 0.25; duration: 600; easing.type: Easing.InOutSine }
@@ -128,127 +113,159 @@ PanelWindow {
         }
     }
 
-    // The lip shown while hidden.
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 0
-        width: 120; height: 3
-        radius: 1.5
-        opacity: bar.revealed ? 0 : 0.85
-        Behavior on opacity { NumberAnimation { duration: 250 } }
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: "transparent" }
-            GradientStop { position: 0.5; color: acc.a1 }
-            GradientStop { position: 1; color: "transparent" }
-        }
-    }
+    // The bar's contents get a window of their own, the bar's height, so their
+    // animations (and the sweep) redraw a strip, not the whole screen.
+    PanelWindow {
+        id: strip
+        screen: bar.screen
+        anchors { top: true; left: true; right: true }
+        implicitHeight: Theme.barHeight
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        WlrLayershell.namespace: "quickadapt-bar"
+        mask: Region { item: hitArea }
 
-    // Light sweep along the bar's inner edge while any Claude session works.
-    Item {
-        x: bar.armL + Theme.frameRadius; width: parent.width - x - bar.armR - Theme.frameRadius
-        y: bar.top - 1.5; height: 1.5
-        clip: true
-        visible: bar.claudeBusy
+        Item {
+            id: hitArea
+            width: parent.width
+            height: bar.revealed ? Theme.barHeight : Math.max(4, bar.t)
+        }
+        // On the window, not hitArea: the bar's buttons take hover themselves and
+        // would read as the pointer leaving. Input only arrives inside the mask.
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered) { hideDelay.stop(); showDelay.restart(); }
+                else { showDelay.stop(); hideDelay.restart(); }
+            }
+        }
+
+        // The lip shown while hidden.
         Rectangle {
-            id: sweep
-            width: parent.width * 0.28
-            height: parent.height
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 0
+            width: 120; height: 3
+            radius: 1.5
+            opacity: bar.revealed ? 0 : 0.85
+            Behavior on opacity { NumberAnimation { duration: 250 } }
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: "transparent" }
-                GradientStop { position: 0.5; color: Theme.accent2("claude") }
+                GradientStop { position: 0.5; color: acc.a1 }
                 GradientStop { position: 1; color: "transparent" }
             }
-            NumberAnimation on x {
-                running: bar.claudeBusy
-                loops: Animation.Infinite
-                from: -sweep.width; to: sweep.parent.width
-                duration: 1800
-                easing.type: Easing.InOutQuad
-            }
-        }
-    }
-
-    // ── The bar: the top arm's contents ──────────────────────────────
-    Item {
-        id: island
-        width: parent.width
-        height: Theme.barHeight
-        y: bar.top - Theme.barHeight
-        opacity: bar.revealed ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
-
-        // Soft accent light behind each end.
-        Rectangle {
-            x: bar.t; y: 5; height: parent.height - 10
-            width: Math.min(420, parent.width * 0.3)
-            radius: height / 2
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.alpha(acc.a1, 0.20) }
-                GradientStop { position: 1.0; color: Theme.alpha(acc.a1, 0.0) }
-            }
-        }
-        Rectangle {
-            x: parent.width - width - bar.t; y: 5; height: parent.height - 10
-            width: Math.min(320, parent.width * 0.2)
-            radius: height / 2
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Theme.alpha(acc.a2, 0.0) }
-                GradientStop { position: 1.0; color: Theme.alpha(acc.a2, 0.10) }
-            }
         }
 
-        // ── Left: activity + workspaces ────────────────────────────────
-        Row {
-            id: left
-            anchors { left: parent.left; leftMargin: bar.t + 6; verticalCenter: parent.verticalCenter }
-            spacing: 10
-            ActivityBadge { accent: acc }
-            Workspaces { output: bar.screen ? bar.screen.name : ""; accent: acc }
-        }
-
-        // ── Centre: what you're doing right now ────────────────────────
-        Loader {
-            id: ctx
-            anchors.centerIn: parent
-            height: parent.height
-            width: Math.max(0, parent.width - 2 * Math.max(left.width, right.width) - 48)
-            sourceComponent: {
-                if (Privacy.callFocused) return meetingCtx;
-                switch (Activity.kind) {
-                case "video": return videoCtx;
-                case "claude": return claudeCtx;
-                case "email": return emailCtx;
-                case "meeting": return meetingCtx;
-                default: return defaultCtx;
+        // Light sweep along the bar's inner edge while any Claude session works.
+        Item {
+            x: bar.armL + Theme.frameRadius; width: parent.width - x - bar.armR - Theme.frameRadius
+            y: bar.top - 1.5; height: 1.5
+            clip: true
+            visible: bar.claudeBusy
+            Rectangle {
+                id: sweep
+                x: (parent.width - width) / 2   // where it rests while paused
+                width: parent.width * 0.28
+                height: parent.height
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: "transparent" }
+                    GradientStop { position: 0.5; color: Theme.accent2("claude") }
+                    GradientStop { position: 1; color: "transparent" }
+                }
+                NumberAnimation on x {
+                    running: bar.claudeBusy && Motion.loops
+                    loops: Animation.Infinite
+                    from: -sweep.width; to: sweep.parent.width
+                    duration: 1800
+                    easing.type: Easing.InOutQuad
+                    onRunningChanged: if (!running) sweep.x = (sweep.parent.width - sweep.width) / 2
                 }
             }
-            onLoaded: enter.restart()
-            ParallelAnimation {
-                id: enter
-                NumberAnimation { target: ctx; property: "opacity"; from: 0; to: 1; duration: 280; easing.type: Easing.OutCubic }
-                NumberAnimation { target: ctx; property: "anchors.verticalCenterOffset"; from: 6; to: 0; duration: 320; easing.type: Easing.OutBack }
-            }
         }
 
-        // ── Right: sessions, notifications, clock ──────────────────────
-        Row {
-            id: right
-            anchors { right: parent.right; rightMargin: bar.t + 8; verticalCenter: parent.verticalCenter }
-            spacing: 8
-            PrivacyIndicator {}
-            ClaudeSessions {}
-            TrayIcons { accent: acc; screen: bar.screen }
-            MediaChip { accent: acc }
-            SystemStatus { accent: acc }
-            NotifButton { accent: acc }
-            Rectangle { width: 1; height: 16; color: Theme.hairline; anchors.verticalCenter: parent.verticalCenter }
-            Clock {}
+        // ── The bar: the top arm's contents ──────────────────────────────
+        Item {
+            id: island
+            width: parent.width
+            height: Theme.barHeight
+            y: bar.top - Theme.barHeight
+            opacity: bar.revealed ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+
+            // Soft accent light behind each end.
+            Rectangle {
+                x: bar.t; y: 5; height: parent.height - 10
+                width: Math.min(420, parent.width * 0.3)
+                radius: height / 2
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Theme.alpha(acc.a1, 0.20) }
+                    GradientStop { position: 1.0; color: Theme.alpha(acc.a1, 0.0) }
+                }
+            }
+            Rectangle {
+                x: parent.width - width - bar.t; y: 5; height: parent.height - 10
+                width: Math.min(320, parent.width * 0.2)
+                radius: height / 2
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Theme.alpha(acc.a2, 0.0) }
+                    GradientStop { position: 1.0; color: Theme.alpha(acc.a2, 0.10) }
+                }
+            }
+
+            // ── Left: activity + workspaces ────────────────────────────────
+            Row {
+                id: left
+                anchors { left: parent.left; leftMargin: bar.t + 6; verticalCenter: parent.verticalCenter }
+                spacing: 10
+                ActivityBadge { accent: acc }
+                Workspaces { output: bar.screen ? bar.screen.name : ""; accent: acc }
+            }
+
+            // ── Centre: what you're doing right now ────────────────────────
+            Loader {
+                id: ctx
+                anchors.centerIn: parent
+                height: parent.height
+                width: Math.max(0, parent.width - 2 * Math.max(left.width, right.width) - 48)
+                sourceComponent: {
+                    if (Privacy.callFocused) return meetingCtx;
+                    switch (Activity.kind) {
+                    case "video": return videoCtx;
+                    case "claude": return claudeCtx;
+                    case "email": return emailCtx;
+                    case "meeting": return meetingCtx;
+                    default: return defaultCtx;
+                    }
+                }
+                onLoaded: enter.restart()
+                ParallelAnimation {
+                    id: enter
+                    NumberAnimation { target: ctx; property: "opacity"; from: 0; to: 1; duration: 280; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: ctx; property: "anchors.verticalCenterOffset"; from: 6; to: 0; duration: 320; easing.type: Easing.OutBack }
+                }
+            }
+
+            // ── Right: sessions, notifications, clock ──────────────────────
+            Row {
+                id: right
+                anchors { right: parent.right; rightMargin: bar.t + 8; verticalCenter: parent.verticalCenter }
+                spacing: 8
+                PrivacyIndicator {}
+                ClaudeSessions {}
+                TrayIcons { accent: acc; screen: bar.screen }
+                MediaChip { accent: acc }
+                SystemStatus { accent: acc }
+                NotifButton { accent: acc }
+                Rectangle { width: 1; height: 16; color: Theme.hairline; anchors.verticalCenter: parent.verticalCenter }
+                Clock {}
+            }
         }
     }
+
+    Timer { id: showDelay; interval: 120; onTriggered: bar.hoverReveal = true }
+    Timer { id: hideDelay; interval: 600; onTriggered: bar.hoverReveal = false }
 
     Component { id: videoCtx; VideoContext { accent: acc } }
     Component { id: claudeCtx; ClaudeContext {} }

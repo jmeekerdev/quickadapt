@@ -39,7 +39,7 @@ Item {
                 color: tint
                 font { family: Theme.font; pixelSize: 9; weight: Font.Black; capitalization: Font.AllUppercase; letterSpacing: 1.2 }
                 SequentialAnimation on opacity {
-                    running: cstate === "working"
+                    running: cstate === "working" && Motion.loops
                     loops: Animation.Infinite
                     NumberAnimation { to: 0.45; duration: 900; easing.type: Easing.InOutSine }
                     NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }

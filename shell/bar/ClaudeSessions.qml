@@ -34,7 +34,7 @@ Row {
             Behavior on color { ColorAnimation { duration: 200 } }
 
             SequentialAnimation on scale {
-                running: chip.waiting
+                running: chip.waiting && Motion.loops
                 loops: Animation.Infinite
                 NumberAnimation { to: 1.06; duration: 420; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 1.0; duration: 420; easing.type: Easing.InOutSine }

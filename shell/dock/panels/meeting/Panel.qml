@@ -39,10 +39,11 @@ ColumnLayout {
             border.color: Privacy.micMuted ? Theme.alpha(Theme.danger, 0.5) : Theme.alpha(root.tint, 0.45)
             // Breathes while you're live.
             SequentialAnimation on scale {
-                running: Privacy.micLive && !Privacy.micMuted
+                running: Privacy.micLive && !Privacy.micMuted && Motion.loops
                 loops: Animation.Infinite
                 NumberAnimation { to: 1.06; duration: 900; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 1.0; duration: 900; easing.type: Easing.InOutSine }
+                onRunningChanged: if (!running) ring.scale = 1
             }
         }
         Rectangle {
