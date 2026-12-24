@@ -1,13 +1,15 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Networking
+import Quickshell.Services.UPower
 import QtQuick
 import QtQuick.Layouts
 import "../services"
 import "../widgets"
 
 // Quick settings: drops down from the status pill. Battery header with lock
-// and suspend, toggles (Wi-Fi, Do Not Disturb, Keep awake), volume and
+// and suspend, toggles (Wi-Fi, Do Not Disturb, Keep awake), the power
+// profile (when power-profiles-daemon is there), volume and
 // brightness sliders, the Wi-Fi network list, and what's playing.
 // Click outside or press Esc to close.
 PanelWindow {
@@ -74,7 +76,7 @@ PanelWindow {
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
                 spacing: 14
 
-                // ââ Header: battery, lock, suspend ââââââââââââââââââââââ
+                // ── Header: battery, lock, suspend ──────────────────────
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
@@ -102,7 +104,7 @@ PanelWindow {
                             visible: Sys.hasBattery
                             text: {
                                 const t = Sys.minutesLeft > 0
-                                    ? ` Â· ${Math.floor(Sys.minutesLeft / 60)}h ${String(Sys.minutesLeft % 60).padStart(2, "0")}m` : "";
+                                    ? ` · ${Math.floor(Sys.minutesLeft / 60)}h ${String(Sys.minutesLeft % 60).padStart(2, "0")}m` : "";
                                 if (Sys.charging) return "Charging" + (t ? t + " to full" : "");
                                 if (Sys.onAc) return "Plugged in";
                                 return "On battery" + (t ? t + " left" : "");
@@ -120,7 +122,7 @@ PanelWindow {
                     }
                 }
 
-                // ââ Toggles âââââââââââââââââââââââââââââââââââââââââââââ
+                // ── Toggles ─────────────────────────────────────────────
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 3
@@ -152,7 +154,24 @@ PanelWindow {
                     }
                 }
 
-                // ââ Sliders âââââââââââââââââââââââââââââââââââââââââââââ
+                // ── Power profile ───────────────────────────────────────
+                // Loaded only when the daemon is there, so nothing touches its D-Bus name otherwise.
+                Loader {
+                    Layout.fillWidth: true
+                    active: Power.available
+                    visible: active
+                    sourceComponent: RowLayout {
+                        spacing: 6
+                        ProfileButton { profile: PowerProfile.PowerSaver; icon: "eco"; title: "Saver"; tint: Theme.charging }
+                        ProfileButton { profile: PowerProfile.Balanced; icon: "balance"; title: "Balanced"; tint: acc.a1 }
+                        ProfileButton {
+                            visible: PowerProfiles.hasPerformanceProfile
+                            profile: PowerProfile.Performance; icon: "speed"; title: "Performance"; tint: Theme.danger
+                        }
+                    }
+                }
+
+                // ── Sliders ─────────────────────────────────────────────
                 Slider {
                     Layout.fillWidth: true
                     visible: Sys.hasAudio
@@ -173,7 +192,7 @@ PanelWindow {
                     onMoved: v => Sys.setBrightness(v)
                 }
 
-                // ââ Wi-Fi networks ââââââââââââââââââââââââââââââââââââââ
+                // ── Wi-Fi networks ──────────────────────────────────────
                 ColumnLayout {
                     Layout.fillWidth: true
                     visible: Sys.wifiEnabled && Sys.wifiDevice !== null
@@ -217,7 +236,7 @@ PanelWindow {
                     }
                 }
 
-                // ââ Now playing âââââââââââââââââââââââââââââââââââââââââ
+                // ── Now playing ─────────────────────────────────────────
                 Rectangle {
                     Layout.fillWidth: true
                     visible: Media.active
@@ -279,7 +298,7 @@ PanelWindow {
         }
     }
 
-    // ââ Components ââââââââââââââââââââââââââââââââââââââââââââââââââ
+    // ── Components ──────────────────────────────────────────────────
     component RoundButton: Rectangle {
         id: rb
         property string icon
@@ -333,6 +352,33 @@ PanelWindow {
         MouseArea { id: ma2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.clicked() }
     }
 
+    // One segment of the power profile row; lit when it's the current profile.
+    component ProfileButton: Rectangle {
+        id: pb
+        property int profile
+        property string icon
+        property string title
+        property color tint
+        readonly property bool current: PowerProfiles.profile === profile
+        Layout.fillWidth: true
+        implicitHeight: 34
+        radius: 17
+        color: current ? Theme.alpha(tint, 0.24) : Qt.rgba(1, 1, 1, pma.containsMouse ? 0.08 : 0.04)
+        border.width: 1
+        border.color: current ? Theme.alpha(tint, 0.55) : Theme.hairline
+        Row {
+            anchors.centerIn: parent
+            spacing: 5
+            Icon { anchors.verticalCenter: parent.verticalCenter; name: pb.icon; fill: pb.current ? 1 : 0; size: 16; color: pb.current ? pb.tint : Theme.fg }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: pb.title; color: Theme.fg
+                font { family: Theme.font; pixelSize: 11; weight: pb.current ? Font.DemiBold : Font.Medium }
+            }
+        }
+        MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: PowerProfiles.profile = pb.profile }
+    }
+
     component NetworkRow: Rectangle {
         id: nr
         property var network
@@ -364,7 +410,7 @@ PanelWindow {
             }
             Text {
                 visible: nr.network.stateChanging || nr.network.connected
-                text: nr.network.stateChanging ? "Connectingâ¦" : "Connected"
+                text: nr.network.stateChanging ? "Connecting…" : "Connected"
                 color: Theme.accent("browsing")
                 font { family: Theme.font; pixelSize: 10; weight: Font.DemiBold }
             }
@@ -410,5 +456,5 @@ PanelWindow {
     }
 
     property string askingFor: ""
-    onOpenChanged: if (!open) askingFor = ""
+    onOpenChanged: { if (!open) askingFor = ""; else Power.check(); }
 }
