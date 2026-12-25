@@ -10,6 +10,17 @@ ColumnLayout {
     readonly property color tint: Theme.accent(kind)
     spacing: 14
 
+    // The opacity being dragged, saved (and sent to terminals) once it settles; -1 when none.
+    property real termOpacity: -1
+    Timer {
+        id: termSave
+        interval: 300
+        onTriggered: {
+            Prefs.set("termOpacity", page.termOpacity === 0.92 ? undefined : page.termOpacity);
+            page.termOpacity = -1;
+        }
+    }
+
     // Colour pairs that sit well on the dark glass (first, second hue).
     readonly property var palette: [
         ["#d97757", "#f0a35e"], ["#f7768e", "#ff9e64"], ["#ff007c", "#bb9af7"], ["#e0af68", "#ff9e64"],
@@ -191,6 +202,18 @@ ColumnLayout {
                 { value: true, label: "Activity colours", icon: "terminal" }
             ]
             onPicked: v => Prefs.set("termColors", v ? true : undefined)
+        }
+    }
+    Field {
+        visible: Prefs.termColors
+        title: "Terminal opacity"
+        hint: "How much of the wallpaper shows through. Fully opaque avoids banding"
+        Slider {
+            implicitWidth: 260
+            icon: "opacity"
+            c1: page.tint; c2: Theme.accent2(page.kind)
+            value: page.termOpacity >= 0 ? page.termOpacity : Prefs.termOpacity
+            onMoved: v => { page.termOpacity = Math.round(Math.max(0.3, v) * 100) / 100; termSave.restart(); }
         }
     }
 
