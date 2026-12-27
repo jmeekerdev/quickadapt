@@ -5,7 +5,7 @@ use crate::claude;
 use crate::rules::Rules;
 use crate::model::{BrowserCtx, ClaudeState, Snapshot, Window, Workspace};
 use crate::niri::{self, NiriEvent};
-use crate::{paths, server, side, termcolors};
+use crate::{login1, paths, server, side, termcolors};
 use anyhow::{Context, Result};
 use std::collections::HashMap;
 use std::time::Duration;
@@ -174,9 +174,18 @@ pub async fn run_daemon() -> Result<()> {
     let (tx, mut rx) = mpsc::channel::<Event>(256);
     let (state_tx, _) = watch::channel(String::new());
     let (cmd_tx, _) = broadcast::channel::<String>(32);
+    let (login_tx, _) = broadcast::channel::<String>(32);
+    let (request_tx, request_rx) = mpsc::channel::<login1::Request>(8);
 
+    tokio::spawn(login1::run(login_tx.clone(), request_rx));
     tokio::spawn(niri::run(tx.clone()));
-    tokio::spawn(server::serve_shell(shell_listener, state_tx.clone(), tx.clone()));
+    tokio::spawn(server::serve_shell(
+        shell_listener,
+        state_tx.clone(),
+        login_tx.clone(),
+        request_tx,
+        tx.clone(),
+    ));
     tokio::spawn(server::serve_browser(browser_listener, cmd_tx.clone(), tx.clone()));
     tokio::spawn({
         let tx = tx.clone();

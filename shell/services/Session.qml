@@ -7,8 +7,8 @@ pragma Singleton
 // holds an idle inhibitor (fullscreen video etc.).
 //
 // Locking: `loginctl lock-session`, the `lock` IPC target, idle, or
-// suspend all lock. The screen is locked before the machine sleeps (a logind
-// delay inhibitor holds sleep until the lock is up). `loginctl
+// suspend all lock. The screen is locked before the machine sleeps (quickadaptd
+// holds sleep until the lock is up). `loginctl
 // unlock-sessions` from a TTY unlocks, as an escape hatch.
 import Quickshell
 import Quickshell.Io
@@ -136,39 +136,22 @@ Singleton {
         onExited: code => { if (code === 0) root.lock(); }
     }
 
-    // ── logind: lock / unlock requests, and lock before sleep ────────
-    // `busctl wait` subscribes with a match rule, so no extra privileges.
-    readonly property string logindWatch: `
-        sid=$(loginctl show-user "$(id -u)" -p Display --value)
-        sp=$(busctl --system call org.freedesktop.login1 /org/freedesktop/login1 \\
-             org.freedesktop.login1.Manager GetSession s "$sid" | cut -d'"' -f2)
-        (while true; do busctl --system wait org.freedesktop.login1 "$sp" org.freedesktop.login1.Session Lock >/dev/null 2>&1 && echo lock || sleep 5; done) &
-        (while true; do busctl --system wait org.freedesktop.login1 "$sp" org.freedesktop.login1.Session Unlock >/dev/null 2>&1 && echo unlock || sleep 5; done) &
-        while true; do
-            out=$(busctl --system wait org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager PrepareForSleep 2>/dev/null) || { sleep 5; continue; }
-            case "$out" in *true*) echo sleep ;; *) echo wake ;; esac
-        done`
-    Process {
-        command: ["sh", "-c", root.logindWatch]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                switch (line.trim()) {
-                case "lock": root.lock(); break;
-                case "unlock": root.unlock(); break;
-                case "sleep": root.lock(); root.sleeping = true; break;
-                case "wake": root.sleeping = false; break;
-                }
+    // ── Login manager: lock / unlock requests, and lock before sleep ────────
+    // quickadaptd talks to the login manager. It holds sleep back until it
+    // hears that the lock is up, so the machine never wakes unlocked.
+    property bool sleeping: false
+    readonly property bool readyToSleep: sleeping && secure
+    onReadyToSleepChanged: if (readyToSleep) Activity.send({ type: "locked" })
+    Connections {
+        target: Activity
+        function onLoginEvent(event) {
+            switch (event) {
+            case "lock": root.lock(); break;
+            case "unlock": root.unlock(); break;
+            case "sleep": root.lock(); root.sleeping = true; break;
+            case "wake": root.sleeping = false; break;
             }
         }
-    }
-
-    // Hold sleep until the lock is up, so the machine never wakes unlocked.
-    property bool sleeping: false
-    Process {
-        running: !(root.sleeping && root.secure)
-        command: ["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=quickAdapt",
-                  "--why=Lock the screen before sleep", "sleep", "infinity"]
     }
 
     // ── Preview (for screenshots / tweaking): shows the lock UI without locking.

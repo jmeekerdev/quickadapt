@@ -2,6 +2,7 @@ mod claude;
 mod classify;
 mod rules;
 mod core;
+mod login1;
 mod model;
 mod native_host;
 mod niri;

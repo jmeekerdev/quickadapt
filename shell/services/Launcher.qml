@@ -26,13 +26,16 @@ Singleton {
         onLoaded: { try { root.usage = JSON.parse(text()) || {}; } catch (e) { root.usage = {}; } }
     }
     Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", stateDir])
-    // Start an app in a systemd scope of its own. Started straight from here
-    // it would sit in the shell's unit, and restarting the shell (or a crash)
-    // would take it down too.
+    // With systemd, start an app in a scope of its own. Started straight from
+    // here it would sit in the shell's unit, and restarting the shell (or a
+    // crash) would take it down too. Elsewhere it is on its own anyway.
+    readonly property string spawnScript: `
+        unit=$1; shift
+        [ -d /run/systemd/system ] || exec "$@"
+        exec systemd-run --user --scope --collect --quiet "--unit=$unit" -- "$@"`
     function spawn(command, cwd) {
         const name = String(command[0]).split("/").pop().replace(/[^A-Za-z0-9_.-]/g, "_");
-        const argv = ["systemd-run", "--user", "--scope", "--collect", "--quiet",
-                      `--unit=app-quickadapt-${name}-${Date.now()}`, "--"].concat(command);
+        const argv = ["sh", "-c", spawnScript, "sh", `app-quickadapt-${name}-${Date.now()}`].concat(command);
         Quickshell.execDetached(cwd ? { command: argv, workingDirectory: cwd } : argv);
     }
     function bump(key) {
@@ -180,7 +183,7 @@ Singleton {
               match: "clipboard history forget", run: () => ClipHistory.clear() },
             { key: "lock", glyph: "lock", title: "Lock screen", match: "lock", run: () => Session.lock() },
             { key: "suspend", glyph: "bedtime", title: "Suspend", match: "sleep suspend",
-              run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
+              run: () => Activity.suspend() },
             { key: "dnd", glyph: Notifs.dnd ? "notifications" : "notifications_off",
               title: Notifs.dnd ? "Turn off Do Not Disturb" : "Do Not Disturb", match: "dnd silence notifications",
               run: () => { Notifs.dnd = !Notifs.dnd; } },

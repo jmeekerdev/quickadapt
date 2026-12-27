@@ -49,6 +49,10 @@ Singleton {
     function focusWindow(id) {
         Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(id)]);
     }
+    // "lock", "unlock", "sleep" or "wake" from the login manager.
+    signal loginEvent(string event)
+    // The screen is locked before the machine sleeps (see Session.qml).
+    function suspend() { send({ type: "suspend" }); }
     function browserCommand(command, extra) {
         send(Object.assign({ type: "browser-command", command: command }, extra || {}));
     }
@@ -72,6 +76,7 @@ Singleton {
     function handle(line) {
         let msg;
         try { msg = JSON.parse(line); } catch (e) { return; }
+        if (msg.type === "login") { root.loginEvent(msg.event); return; }
         if (msg.type !== "state") return;
         if (frozen) pending = msg; else applyFocus(msg);
         root.workspaces = msg.workspaces;

@@ -1,11 +1,14 @@
 //! Unix-socket servers. Protocol: newline-delimited JSON both ways.
 //!
 //! shell socket:   daemon -> client  {"type":"state", ...} on every change (first one on connect)
+//!                 daemon -> client  {"type":"login","event":"lock|unlock|sleep|wake"}
 //!                 client -> daemon  {"type":"browser-command","command":"toggle-media"} etc.
+//!                 client -> daemon  {"type":"locked"} (the screen is), {"type":"suspend"}
 //! browser socket: host -> daemon    {"type":"tab","url":..,"title":..,"audible":..,"muted":..}
 //!                 daemon -> host    browser-command messages from the shell
 
 use crate::core::Event;
+use crate::login1::Request;
 use crate::model::BrowserCtx;
 use anyhow::{bail, Result};
 use serde_json::Value;
@@ -26,7 +29,13 @@ pub fn bind(path: &Path) -> Result<UnixListener> {
     Ok(UnixListener::bind(path)?)
 }
 
-pub async fn serve_shell(listener: UnixListener, state: watch::Sender<String>, tx: mpsc::Sender<Event>) {
+pub async fn serve_shell(
+    listener: UnixListener,
+    state: watch::Sender<String>,
+    login: broadcast::Sender<String>,
+    requests: mpsc::Sender<Request>,
+    tx: mpsc::Sender<Event>,
+) {
     loop {
         let stream = match listener.accept().await {
             Ok((s, _)) => s,
@@ -36,6 +45,8 @@ pub async fn serve_shell(listener: UnixListener, state: watch::Sender<String>, t
                 continue;
             }
         };
+        let mut login_rx = login.subscribe();
+        let requests = requests.clone();
         let mut rx = state.subscribe();
         let tx = tx.clone();
         tokio::spawn(async move {
@@ -53,6 +64,11 @@ pub async fn serve_shell(listener: UnixListener, state: watch::Sender<String>, t
                         if s.is_empty() { continue }
                         if w.write_all(format!("{s}\n").as_bytes()).await.is_err() { writable = false }
                     }
+                    ev = login_rx.recv(), if writable => match ev {
+                        Ok(e) => if w.write_all(format!("{e}\n").as_bytes()).await.is_err() { writable = false },
+                        Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                        Err(_) => writable = false,
+                    },
                     line = lines.next_line() => match line {
                         Ok(Some(l)) => {
                             let Ok(v) = serde_json::from_str::<Value>(&l) else { continue };
@@ -62,6 +78,10 @@ pub async fn serve_shell(listener: UnixListener, state: watch::Sender<String>, t
                                 let _ = tx.send(Event::ClaudeHook(v)).await;
                             } else if v["type"] == "term-colors" {
                                 let _ = tx.send(Event::TermColors(v)).await;
+                            } else if v["type"] == "locked" {
+                                let _ = requests.send(Request::Locked).await;
+                            } else if v["type"] == "suspend" {
+                                let _ = requests.send(Request::Suspend).await;
                             }
                         }
                         _ => break,

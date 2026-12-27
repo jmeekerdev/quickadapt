@@ -23,8 +23,7 @@ binds {
     Mod+Shift+Backslash hotkey-overlay-title="Pin side dock (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "layout" "pin"; }
     Mod+Ctrl+Backslash hotkey-overlay-title="Hide side dock (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "layout" "hide"; }
 
-    // Lock through logind, so anything else asking logind to lock works too.
-    Super+Escape hotkey-overlay-title="Lock the Screen (quickAdapt)" { spawn "loginctl" "lock-session"; }
+    Super+Escape hotkey-overlay-title="Lock the Screen (quickAdapt)" { spawn "~/devel/quickAdapt/bin/qa" "lock" "lock"; }
 
     // ── Volume and brightness ───────────────────────────────────────
     // These call wpctl / brightnessctl directly so they keep working even if

@@ -118,7 +118,7 @@ PanelWindow {
                     RoundButton { icon: "lock"; onClicked: { Sys.panelOpen = false; Session.lock(); } }
                     RoundButton {
                         icon: "bedtime"
-                        onClicked: { Sys.panelOpen = false; Quickshell.execDetached(["systemctl", "suspend"]); }
+                        onClicked: { Sys.panelOpen = false; Activity.suspend(); }
                     }
                 }
 

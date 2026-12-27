@@ -355,8 +355,8 @@ Settings are kept in `~/.local/state/quickadapt/wallpaper.json`.
 When idle (and no inhibitor applies), the screen dims at 4 min, locks at 5 min,
 and the monitors switch off 30 s after locking. Inhibitors: the "Awake" toggle,
 playing video, a call, or any app's own idle inhibitor. The lock uses the system
-`swaylock` PAM service (`security.pam.services.swaylock`). The shell holds a
-logind delay inhibitor, so the screen locks before the machine sleeps.
+`swaylock` PAM service (`security.pam.services.swaylock`). The daemon
+holds a logind delay inhibitor, so the screen locks before the machine sleeps.
 
 Lock with `loginctl lock-session` (e.g. bind it in niri in place of swaylock) or
 `qs -p shell ipc call lock lock`. `qs -p shell ipc call lock preview` shows the
@@ -369,7 +369,9 @@ re-locks when systemd restarts it. As a last resort, from a TTY:
 | socket        | direction       | message |
 |---------------|-----------------|---------|
 | `daemon.sock` | daemon → shell  | `{"type":"state","activity":{kind,label,detail},"focused":…,"browser":…,"workspaces":[…]}` sent on connect and on every change |
+| `daemon.sock` | daemon → shell  | `{"type":"login","event":"lock"\|"unlock"\|"sleep"\|"wake"}` from the login manager |
 | `daemon.sock` | shell → daemon  | `{"type":"browser-command","command":…}` |
+| `daemon.sock` | shell → daemon  | `{"type":"suspend"}`, and `{"type":"locked"}` once the screen is locked, which lets the machine sleep |
 | `daemon.sock` | hook → daemon   | `{"type":"claude-hook","session_id","hook_event_name","cwd","pids","claude_pid",…}` |
 | `browser.sock`| host → daemon   | `{"type":"tab","url","title","audible","muted"}` |
 | `browser.sock`| daemon → host   | browser commands; the host also sends `{"type":"resync"}` to the extension on (re)connect |
