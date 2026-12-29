@@ -276,6 +276,6 @@ Item {
         opacity: strength
         x: root.width * cx - width / 2 + Math.sin(t * 2 * Math.PI) * root.width * 0.06
         y: root.height * cy - height / 2 + Math.cos(t * 2 * Math.PI) * root.height * 0.05
-        NumberAnimation on t { from: 0; to: 1; duration: blob.period; loops: Animation.Infinite }
+        NumberAnimation on t { running: Motion.loops; from: 0; to: 1; duration: blob.period; loops: Animation.Infinite }
     }
 }

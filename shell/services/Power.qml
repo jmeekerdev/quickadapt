@@ -1,8 +1,9 @@
 pragma Singleton
-// power-profiles-daemon: whether it can be reached on the system bus (running
-// or D-Bus activatable), and with Prefs.autoProfile, the profile follows the
-// power source: Performance on AC (Balanced where there is none), Balanced on
-// battery. A profile picked by hand holds until the next plug or unplug.
+// power-profiles-daemon, or any service with the same interface: whether it
+// can be reached on the system bus (running or D-Bus activatable). With
+// Prefs.autoProfile, the profile follows the power source: Performance on AC
+// (Balanced where there is none), Balanced on battery. A profile picked by hand
+// holds until the next plug or unplug.
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
@@ -18,10 +19,10 @@ Singleton {
 
     Process {
         id: probe
-        command: ["busctl", "--system", "--no-legend", "--no-pager", "list"]
+        command: ["sh", "-c", "for names in ListNames ListActivatableNames; do dbus-send --system --print-reply --dest=org.freedesktop.DBus / org.freedesktop.DBus.$names; done"]
         running: true
         stdout: StdioCollector {
-            onStreamFinished: root.available = /^(org\.freedesktop\.UPower\.PowerProfiles|net\.hadess\.PowerProfiles)\s/m.test(text)
+            onStreamFinished: root.available = text.includes('"org.freedesktop.UPower.PowerProfiles"')
         }
     }
 
