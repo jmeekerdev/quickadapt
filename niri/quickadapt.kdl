@@ -52,3 +52,13 @@ layer-rule {
     match namespace="^quickadapt-backdrop$"
     place-within-backdrop true
 }
+
+// ── Dialogs ─────────────────────────────────────────────────────────
+// The file picker and other questions of Calypso (quickadapt-dialog).
+window-rule {
+    match app-id="^desktop-dialog$"
+    open-floating true
+    open-focused true
+    geometry-corner-radius 12
+    clip-to-geometry true
+}

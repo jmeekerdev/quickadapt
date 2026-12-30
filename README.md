@@ -71,7 +71,7 @@ quickadapt.url = "github:jmeekerdev/quickadapt";   # or "git+file:///home/<you>/
 # home-manager modules
 imports = [ inputs.quickadapt.homeManagerModules.default ];
 programs.quickadapt = {
-  enable = true;                    # packages on PATH: quickadaptd, quickadapt, qa
+  enable = true;                    # packages on PATH: quickadaptd, quickadapt, qa, quickadapt-dialog
   # systemd.enable = true;          # default: both user units, restart on crash
   # firefox.nativeMessagingHost = true;   # default: ~/.mozilla/native-messaging-hosts/quickadapt.json
   claude.hooks = true;              # merge the hooks into ~/.claude/settings.json at activation
@@ -204,6 +204,13 @@ and an icon that needs attention shows a pulsing dot.
 
     qs -p shell ipc call tray list|close
     qs -p shell ipc call tray menu <id>
+
+### Dialogs for Calypso
+
+`quickadapt-dialog` shows the questions of Calypso, which isolates desktop
+applications: the file picker, "open with", permissions and screen sharing
+(`shell/dialog.qml` and `shell/dialog/`). Calypso starts it for each question,
+and it only passes on the answer. `niri/quickadapt.kdl` lets its window float.
 
 ## Key bindings
 

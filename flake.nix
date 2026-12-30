@@ -87,6 +87,17 @@
           '';
         };
 
+        # `quickadapt-dialog` shows one question for Calypso, which isolates
+        # applications: the file picker, "open with", permissions, screen sharing.
+        # Calypso says in DIALOG_SOCKET where it listens, with one JSON object per line.
+        dialog = pkgs.writeShellApplication {
+          name = "quickadapt-dialog";
+          runtimeInputs = [ quickshell ];
+          # The window has its title inside.
+          runtimeEnv = { RUST_LOG = "warn"; NO_COLOR = "1"; QT_WAYLAND_DISABLE_WINDOWDECORATION = "1"; };
+          text = "exec qs -p ${shell-config}/dialog.qml";
+        };
+
         # `quickadapt-claude-hooks [DAEMON]` points every quickAdapt hook in
         # ~/.claude/settings.json at DAEMON (default: quickadaptd on PATH).
         # Only hooks whose command runs `quickadaptd claude-hook` are touched;
@@ -134,7 +145,7 @@
 
         default = pkgs.symlinkJoin {
           name = "quickadapt-full";
-          paths = [ quickadaptd quickadapt qa claude-hooks niri-bindings ];
+          paths = [ quickadaptd quickadapt qa dialog claude-hooks niri-bindings ];
         };
       });
 
