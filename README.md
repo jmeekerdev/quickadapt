@@ -215,6 +215,10 @@ applications: the file picker, "open with", permissions, connections and screen 
 (`shell/dialog.qml` and `shell/dialog/`). Calypso starts it for each question,
 and it only passes on the answer. `niri/quickadapt.kdl` lets its window float.
 
+On Arch Linux, `arch/PKGBUILD` builds `quickadapt-dialog-git` with only the
+dialogs (`cd arch && makepkg -si`). Its niri window rule is in
+`/usr/share/quickadapt-dialog/niri/dialog.kdl`, to `include` from niri's config.
+
 ## Key bindings
 
 `niri/quickadapt.kdl` holds the niri bindings for quickAdapt: launcher (`Mod+D`),

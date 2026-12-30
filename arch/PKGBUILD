@@ -1,0 +1,35 @@
+# Build and install it with: makepkg -si
+# Only the dialogs for Calypso. Its files stay in /usr/share/quickadapt-dialog, so that a
+# later package of the whole shell can use /usr/share/quickadapt without conflicts.
+pkgname=quickadapt-dialog-git
+pkgver=r0
+pkgrel=1
+pkgdesc="Calypso's file picker and questions, in the look of quickAdapt"
+arch=('any')
+url='https://github.com/jmeekerdev/quickadapt'
+license=('MIT')
+depends=('quickshell' 'inter-font' 'ttf-material-symbols-variable')
+makedepends=('git')
+optdepends=('papirus-icon-theme: icons for applications that bring none')
+provides=('quickadapt-dialog')
+conflicts=('quickadapt-dialog')
+source=("git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  git -C quickadapt log -1 --format="r$(git -C quickadapt rev-list --count HEAD).%h" --abbrev=7
+}
+
+package() {
+  local share="$pkgdir/usr/share/quickadapt-dialog"
+  cd quickadapt
+  install -D -m 0755 arch/quickadapt-dialog "$pkgdir/usr/bin/quickadapt-dialog"
+  install -D -m 0644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE
+  # The window rule for niri, which users may include. Other desktops do without it.
+  install -d "$share/niri"
+  sed -n "/── Dialogs/,/^}/p" niri/quickadapt.kdl > "$share/niri/dialog.kdl"
+  # The dialogs need only these files of the shell. Files starting with _ are for development.
+  cd shell
+  install -D -m 0644 dialog.qml "$share/dialog.qml"
+  find dialog services widgets -type f ! -name "_*" -exec install -D -m 0644 {} "$share/{}" \;
+}

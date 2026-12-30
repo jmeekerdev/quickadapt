@@ -1,0 +1,5 @@
+#!/bin/sh
+# Shows one question for Calypso, which says in DIALOG_SOCKET where it listens.
+# The window has its title inside.
+export RUST_LOG=warn NO_COLOR=1 QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+exec qs -p /usr/share/quickadapt-dialog/dialog.qml
