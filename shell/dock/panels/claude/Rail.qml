@@ -51,6 +51,7 @@ Column {
             // First letters of the project, under the spark.
             Text {
                 anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 2 }
+                textFormat: Text.PlainText
                 text: (pip.modelData.project || "?").slice(0, 3)
                 color: Theme.muted
                 font { family: Theme.font; pixelSize: 7; weight: Font.Bold; capitalization: Font.AllUppercase }

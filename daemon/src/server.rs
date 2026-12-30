@@ -6,7 +6,9 @@
 //!                 client -> daemon  {"type":"locked"} (the screen is), {"type":"suspend"}
 //! browser socket: host -> daemon    {"type":"tab","url":..,"title":..,"audible":..,"muted":..}
 //!                 daemon -> host    browser-command messages from the shell
+//! claude socket:  hook -> daemon    {"type":"claude-hook", ...} from isolated programs, and never anything back
 
+use crate::claude;
 use crate::core::Event;
 use crate::login1::Request;
 use crate::model::BrowserCtx;
@@ -14,10 +16,11 @@ use anyhow::{bail, Result};
 use serde_json::Value;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::net::UnixListener;
-use tokio::sync::{broadcast, mpsc, watch};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::net::{UnixListener, UnixStream};
+use tokio::sync::{broadcast, mpsc, watch, Semaphore};
 
 pub fn bind(path: &Path) -> Result<UnixListener> {
     if path.exists() {
@@ -131,5 +134,67 @@ pub async fn serve_browser(listener: UnixListener, cmds: broadcast::Sender<Strin
             }
             let _ = tx.send(Event::BrowserGone { conn }).await;
         });
+    }
+}
+
+const MAX_HOOKS: usize = 16;
+const MAX_HOOK_BYTES: u64 = 64 * 1024;
+
+/// Takes hook events of isolated programs, one per connection. Nobody there is trusted, so
+/// they learn nothing, and `claude::isolated` decides what counts.
+pub async fn serve_hooks(listener: UnixListener, tx: mpsc::Sender<Event>) {
+    let free = Arc::new(Semaphore::new(MAX_HOOKS));
+    loop {
+        let Ok(permit) = free.clone().acquire_owned().await else { return };
+        let stream = match listener.accept().await {
+            Ok((s, _)) => s,
+            Err(e) => {
+                eprintln!("quickadaptd: accept: {e}");
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                continue;
+            }
+        };
+        let tx = tx.clone();
+        tokio::spawn(async move {
+            let _permit = permit;
+            if let Ok(Some(v)) = tokio::time::timeout(Duration::from_secs(1), read_hook(stream)).await {
+                let _ = tx.send(Event::ClaudeHook(v)).await;
+            }
+        });
+    }
+}
+
+async fn read_hook(stream: UnixStream) -> Option<Value> {
+    let peer = stream.peer_cred().ok()?.pid()?;
+    let mut line = String::new();
+    BufReader::new(stream.take(MAX_HOOK_BYTES)).read_line(&mut line).await.ok()?;
+    let v: Value = serde_json::from_str(&line).ok()?;
+    (v["type"] == "claude-hook").then(|| claude::isolated(&v, peer))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn the_hook_socket_only_takes_hooks() {
+        let path = std::env::temp_dir().join(format!("qa-hook-test-{}.sock", std::process::id()));
+        let (tx, mut rx) = mpsc::channel(8);
+        tokio::spawn(serve_hooks(bind(&path).unwrap(), tx));
+        let long = format!(r#"{{"type":"claude-hook","message":"{}"}}"#, "x".repeat(MAX_HOOK_BYTES as usize));
+        for refused in [r#"{"type":"suspend"}"#, r#"{"type":"browser-command","command":"x"}"#, "nonsense", &long] {
+            let mut s = UnixStream::connect(&path).await.unwrap();
+            let _ = s.write_all(format!("{refused}\n").as_bytes()).await;
+            let mut answer = Vec::new();
+            let _ = s.read_to_end(&mut answer).await;
+            assert!(answer.is_empty());
+        }
+        let mut s = UnixStream::connect(&path).await.unwrap();
+        s.write_all(b"{\"type\":\"claude-hook\",\"session_id\":\"other\",\"hook_event_name\":\"Stop\"}\n").await.unwrap();
+        let Some(Event::ClaudeHook(v)) = rx.recv().await else { panic!("no hook") };
+        assert_eq!(v["session_id"], format!("isolated-{}", std::process::id()));
+        assert_eq!(v["hook_event_name"], "Stop");
+        assert!(rx.try_recv().is_err());
+        std::fs::remove_file(&path).unwrap();
     }
 }

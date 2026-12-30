@@ -48,6 +48,11 @@ pub fn is_claude_pid(pid: i32) -> bool {
     read_proc(pid).is_some_and(|p| is_claude(&p))
 }
 
+/// The current folder of a process, if it can be seen.
+pub fn cwd(pid: i32) -> Option<String> {
+    fs::read_link(format!("/proc/{pid}/cwd")).ok()?.into_os_string().into_string().ok()
+}
+
 pub fn alive(pid: i32) -> bool {
     fs::metadata(format!("/proc/{pid}")).is_ok()
 }

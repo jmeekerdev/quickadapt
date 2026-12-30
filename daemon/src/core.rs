@@ -170,6 +170,7 @@ pub async fn run_daemon() -> Result<()> {
 
     let shell_listener = server::bind(&paths::shell_socket())?;
     let browser_listener = server::bind(&paths::browser_socket())?;
+    let claude_listener = server::bind(&paths::claude_socket())?;
 
     let (tx, mut rx) = mpsc::channel::<Event>(256);
     let (state_tx, _) = watch::channel(String::new());
@@ -187,6 +188,7 @@ pub async fn run_daemon() -> Result<()> {
         tx.clone(),
     ));
     tokio::spawn(server::serve_browser(browser_listener, cmd_tx.clone(), tx.clone()));
+    tokio::spawn(server::serve_hooks(claude_listener, tx.clone()));
     tokio::spawn({
         let tx = tx.clone();
         async move {
@@ -280,6 +282,7 @@ pub async fn run_daemon() -> Result<()> {
 
     let _ = std::fs::remove_file(paths::shell_socket());
     let _ = std::fs::remove_file(paths::browser_socket());
+    let _ = std::fs::remove_file(paths::claude_socket());
     Ok(())
 }
 

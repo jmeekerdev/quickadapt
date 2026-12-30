@@ -40,11 +40,38 @@ pub async fn hook() {
     obj.insert("claude_pid".into(), json!(claude_pid));
 
     let _ = tokio::time::timeout(Duration::from_millis(500), async {
-        let mut s = UnixStream::connect(paths::shell_socket()).await?;
+        // In isolation, only the second one can be reached.
+        let mut s = match UnixStream::connect(paths::shell_socket()).await {
+            Ok(s) => s,
+            Err(_) => UnixStream::connect(paths::claude_socket()).await?,
+        };
         s.write_all(format!("{v}\n").as_bytes()).await?;
         s.shutdown().await
     })
     .await;
+}
+
+/// Rebuilds an event from an isolated program, which could say anything. Only the texts
+/// are its own. The rest comes from `peer`, the process that passes its connections on
+/// and runs in the terminal, so it has a single session and cannot touch others.
+pub fn isolated(v: &Value, peer: i32) -> Value {
+    let mut out = json!({
+        "session_id": format!("isolated-{peer}"),
+        "claude_pid": peer,
+        "pids": std::iter::once(peer).chain(procs::ancestors(peer)).collect::<Vec<_>>(),
+        "cwd": procs::cwd(peer),
+    });
+    for k in ["hook_event_name", "notification_type", "message", "prompt_gist", "tool_name", "tool_target"] {
+        if let Some(s) = v[k].as_str() {
+            out[k] = json!(plain(s, 200));
+        }
+    }
+    out
+}
+
+/// `s` without control characters, cut to `max` chars.
+fn plain(s: &str, max: usize) -> String {
+    s.chars().filter(|c| !c.is_control()).take(max).collect()
 }
 
 /// First non-empty line of `s`, trimmed and cut to `max` chars.
@@ -328,6 +355,33 @@ mod tests {
         t.sessions.get_mut("s1").unwrap().since -= 90;
         t.apply(&ev("PostToolUse", json!({})));
         assert_eq!(t.sessions(&[])[0].waited, 90);
+    }
+
+    #[test]
+    fn isolated_events_only_bring_texts() {
+        let me = std::process::id() as i32;
+        let v = isolated(
+            &json!({"session_id": "s1", "hook_event_name": "Notification", "notification_type": "permission_prompt",
+                    "message": format!("a\u{1b}[2Jb\n{}", "x".repeat(500)), "cwd": "/etc", "pids": [1], "claude_pid": 1,
+                    "tool_name": ["no text"], "type": "suspend"}),
+            me,
+        );
+        assert_eq!(v["session_id"], format!("isolated-{me}"));
+        assert_eq!((&v["claude_pid"], &v["pids"][0]), (&json!(me), &json!(me)));
+        assert_eq!(v["cwd"], json!(std::env::current_dir().unwrap()));
+        let message = v["message"].as_str().unwrap();
+        assert!(message.starts_with("a[2Jbxx") && message.chars().count() == 200, "{message}");
+        assert!(v.get("tool_name").is_none() && v.get("type").is_none());
+
+        // It neither changes nor ends the sessions of others.
+        let mut t = Tracker::default();
+        t.apply(&ev("UserPromptSubmit", json!({})));
+        t.apply(&v);
+        assert_eq!(t.sessions(&[]).len(), 2);
+        t.apply(&isolated(&json!({"session_id": "s1", "hook_event_name": "SessionEnd"}), me));
+        assert_eq!(t.sessions(&[])[0].session_id, "s1");
+        // Whatever is not an object has no texts.
+        t.apply(&isolated(&json!([1]), me));
     }
 
     #[test]

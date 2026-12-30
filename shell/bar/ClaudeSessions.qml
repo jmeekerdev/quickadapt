@@ -57,6 +57,7 @@ Row {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
                     text: chip.modelData.project || "claude"
                     width: Math.min(implicitWidth, 120)
                     elide: Text.ElideRight

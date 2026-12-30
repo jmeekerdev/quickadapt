@@ -243,6 +243,7 @@ PanelWindow {
                                 spacing: 1
                                 Text {
                                     width: parent.width; elide: Text.ElideRight
+                                    textFormat: Text.PlainText
                                     text: row.modelData.title
                                     color: Theme.fg
                                     font { family: Theme.font; pixelSize: 14; weight: row.selected ? Font.DemiBold : Font.Medium }
@@ -250,6 +251,7 @@ PanelWindow {
                                 Text {
                                     width: parent.width; elide: Text.ElideRight
                                     visible: text !== ""
+                                    textFormat: Text.PlainText
                                     text: row.modelData.subtitle || ""
                                     color: Theme.muted
                                     font { family: Theme.font; pixelSize: 11 }

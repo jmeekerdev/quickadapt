@@ -94,6 +94,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: card.session.project || "claude"
                 color: Theme.fg
                 font { family: Theme.font; pixelSize: 13; weight: Font.Bold }
@@ -118,6 +119,7 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             visible: !card.compact || card.waiting
+            textFormat: Text.PlainText
             text: card.waiting && card.session.message ? card.session.message : card.shortPath(card.session.cwd)
             color: card.waiting ? Theme.fg : Theme.muted
             elide: card.waiting ? Text.ElideRight : Text.ElideMiddle   // middle elide only works unwrapped
@@ -140,6 +142,7 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
+                textFormat: Text.PlainText
                 text: card.prompts.length ? card.prompts[0].text : ""
                 color: Theme.alpha(Theme.fg, 0.88)
                 wrapMode: Text.Wrap
@@ -171,12 +174,14 @@ Rectangle {
                         color: row.live ? card.tint : Theme.muted
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: row.modelData.tool
                         color: row.live ? Theme.fg : Theme.muted
                         font { family: Theme.font; pixelSize: 10; weight: Font.Bold }
                     }
                     Text {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: row.modelData.target || ""
                         color: Theme.muted
                         elide: Text.ElideRight

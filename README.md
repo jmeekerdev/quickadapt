@@ -120,6 +120,9 @@ shows one chip per session; click a chip to jump to that session's window. When 
 session you're not looking at needs you, or finishes, a popup appears. These
 popups ignore activity holding; only DND silences them. The hook strips prompts and tool
 payloads, never blocks Claude, and is a no-op when the daemon isn't running.
+An isolated Claude Code, such as with [Calypso](https://github.com/jmeekerdev/calypso),
+gets only `claude.sock`: `sockets = [ "quickadapt/claude.sock" ]`. The daemon finds the
+window by the process that connects, and takes nothing but texts from the hook.
 The chip for the session you're looking at is hidden; the centre of the bar
 already shows it.
 
@@ -380,6 +383,7 @@ re-locks when systemd restarts it. As a last resort, from a TTY:
 | `daemon.sock` | shell → daemon  | `{"type":"browser-command","command":…}` |
 | `daemon.sock` | shell → daemon  | `{"type":"suspend"}`, and `{"type":"locked"}` once the screen is locked, which lets the machine sleep |
 | `daemon.sock` | hook → daemon   | `{"type":"claude-hook","session_id","hook_event_name","cwd","pids","claude_pid",…}` |
+| `claude.sock` | hook → daemon   | the same `claude-hook` messages from isolated programs. Only their texts count, and nothing is sent back |
 | `browser.sock`| host → daemon   | `{"type":"tab","url","title","audible","muted"}` |
 | `browser.sock`| daemon → host   | browser commands; the host also sends `{"type":"resync"}` to the extension on (re)connect |
 

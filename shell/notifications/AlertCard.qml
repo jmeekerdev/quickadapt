@@ -82,6 +82,7 @@ Glass {
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: card.alert.title
                 color: Theme.fg
                 font { family: Theme.font; pixelSize: 14; weight: Font.DemiBold }
@@ -92,6 +93,7 @@ Glass {
                 wrapMode: Text.Wrap
                 maximumLineCount: 3
                 elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: card.alert.body
                 color: Theme.alpha(Theme.fg, 0.78)
                 font { family: Theme.font; pixelSize: 12 }

@@ -245,6 +245,7 @@ Item {
             Text {
                 id: t1
                 width: parent.width; elide: Text.ElideRight
+                textFormat: Text.PlainText
                 text: card.title
                 color: Theme.fg
                 font { family: Theme.font; pixelSize: 13; weight: Font.DemiBold }
@@ -253,6 +254,7 @@ Item {
                 id: t2
                 width: parent.width; elide: Text.ElideRight
                 visible: text !== ""
+                textFormat: Text.PlainText
                 text: card.subtitle
                 color: Theme.muted
                 font { family: Theme.font; pixelSize: 11 }

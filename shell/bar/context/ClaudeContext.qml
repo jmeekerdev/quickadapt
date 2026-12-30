@@ -51,6 +51,7 @@ Item {
             Layout.fillWidth: true
             Layout.maximumWidth: 600
             elide: Text.ElideRight
+            textFormat: Text.PlainText
             text: cstate === "waiting" && session.message ? session.message
                                                          : Activity.detail.replace(/^\S*[✳✶✻✽✢·]\s*/, "")
             color: Theme.fg
@@ -58,6 +59,7 @@ Item {
         }
         Text {
             visible: session !== null && !!session.project
+            textFormat: Text.PlainText
             text: session ? session.project : ""
             color: Theme.muted
             font { family: Theme.font; pixelSize: 11; weight: Font.Medium }

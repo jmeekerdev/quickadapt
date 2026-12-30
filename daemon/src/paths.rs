@@ -17,6 +17,11 @@ pub fn browser_socket() -> PathBuf {
     runtime_dir().join("browser.sock")
 }
 
+/// Socket for hooks of isolated Claude Code sessions. It only takes hook events, and tells nothing.
+pub fn claude_socket() -> PathBuf {
+    runtime_dir().join("claude.sock")
+}
+
 /// User config: `$XDG_CONFIG_HOME/quickadapt`, shared with the shell.
 pub fn config_dir() -> PathBuf {
     std::env::var_os("XDG_CONFIG_HOME")
