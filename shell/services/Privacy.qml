@@ -3,8 +3,8 @@ pragma Singleton
 //
 // Capture comes from PipeWire: an app recording the mic has a
 // Stream/Input/Audio node; one reading the camera or a screencast has a
-// Stream/Input/Video node, and the node it's linked to tells which (a v4l2 /
-// libcamera device is a camera, anything else is a screen share). Apps that
+// Stream/Input/Video node, and the node it's linked to tells which (a video
+// source is a camera, anything else is a screen share). Apps that
 // open the camera directly through V4L2 never show up in PipeWire, so
 // /dev/video* holders are scanned for too.
 //
@@ -20,7 +20,8 @@ Singleton {
     id: root
 
     // ── Capture streams ──────────────────────────────────────────────
-    readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream)
+    // Quickshell doesn't know streams of video, so their type is "untracked".
+    readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream || n.type === PwNodeType.Untracked)
     PwObjectTracker { objects: root.streams.concat(root.source ? [root.source] : []) }
 
     function cls(n) { return (n && n.properties && n.properties["media.class"]) || ""; }
@@ -52,9 +53,7 @@ Singleton {
     readonly property var videoStreams: streams.filter(n => cls(n) === "Stream/Input/Video")
     function isCamera(n) {
         const s = sourceOf(n);
-        if (!s) return false;
-        const api = prop(s, "device.api");
-        return api === "v4l2" || api === "libcamera";
+        return !!s && s.type === PwNodeType.VideoSource;
     }
     readonly property var camera: unique(videoStreams.filter(n => isCamera(n)).map(entry).concat(v4l2Users))
     readonly property var screen: unique(videoStreams.filter(n => !isCamera(n) && sourceOf(n)).map(entry))
