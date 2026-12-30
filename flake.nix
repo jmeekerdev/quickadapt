@@ -88,7 +88,7 @@
         };
 
         # `quickadapt-dialog` shows one question for Calypso, which isolates
-        # applications: the file picker, "open with", permissions, screen sharing.
+        # applications: the file picker, "open with", permissions, connections, screen sharing.
         # Calypso says in DIALOG_SOCKET where it listens, with one JSON object per line.
         dialog = pkgs.writeShellApplication {
           name = "quickadapt-dialog";

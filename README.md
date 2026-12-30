@@ -208,7 +208,7 @@ and an icon that needs attention shows a pulsing dot.
 ### Dialogs for Calypso
 
 `quickadapt-dialog` shows the questions of Calypso, which isolates desktop
-applications: the file picker, "open with", permissions and screen sharing
+applications: the file picker, "open with", permissions, connections and screen sharing
 (`shell/dialog.qml` and `shell/dialog/`). Calypso starts it for each question,
 and it only passes on the answer. `niri/quickadapt.kdl` lets its window float.
 

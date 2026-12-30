@@ -41,21 +41,22 @@ ShellRoot {
     FloatingWindow {
         id: window
         readonly property bool picking: root.kind === "files"
-        title: root.question === null ? "" : root.question.title || ({ files: "Files", permission: "Permission", share: "Share the screen" })[root.kind] || "Open with"
+        title: root.question === null ? "" : root.question.title || ({ files: "Files", permission: "Permission", host: "Connection", share: "Share the screen" })[root.kind] || "Open with"
         visible: root.shown
         implicitWidth: picking ? 860 : 440
-        implicitHeight: picking ? 580 : root.kind === "permission" ? 250 : 460
+        implicitHeight: picking ? 580 : root.kind === "permission" ? 250 : root.kind === "host" ? 280 : 460
         color: Theme.bg
         onVisibleChanged: if (!visible && root.shown) Qt.quit()
 
         Loader {
             anchors.fill: parent
             focus: true
-            sourceComponent: ({ files: files, open: applications, permission: permission, share: sources })[root.kind] || null
+            sourceComponent: ({ files: files, open: applications, permission: permission, host: host, share: sources })[root.kind] || null
         }
         Component { id: files; FilePicker { dialog: root } }
         Component { id: applications; OpenWith { dialog: root } }
         Component { id: permission; Permission { dialog: root } }
+        Component { id: host; Host { dialog: root } }
         Component { id: sources; Share { dialog: root } }
     }
 }
