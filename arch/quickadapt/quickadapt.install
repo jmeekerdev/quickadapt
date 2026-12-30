@@ -1,0 +1,16 @@
+post_install() {
+  cat <<'MSG'
+==> Each user turns quickAdapt on with:
+      systemctl --user enable quickadaptd quickadapt-shell
+    It starts with graphical-session.target, so start niri with niri-session.
+==> Key bindings for niri:
+      ln -s /usr/share/quickadapt/niri/quickadapt.kdl ~/.config/niri/
+      echo 'include "quickadapt.kdl"' >> ~/.config/niri/config.kdl
+==> Claude Code sessions in the bar: run quickadapt-claude-hooks
+==> More in /usr/share/doc/quickadapt-git/arch.md
+MSG
+}
+
+post_upgrade() {
+  echo "==> Restart it with: systemctl --user restart quickadaptd quickadapt-shell"
+}

@@ -1,0 +1,7 @@
+{
+  "name": "quickadapt",
+  "description": "quickAdapt activity bridge",
+  "path": "/usr/bin/quickadaptd",
+  "type": "stdio",
+  "allowed_extensions": ["quickadapt@local"]
+}

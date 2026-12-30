@@ -46,6 +46,7 @@ qs -p shell                                 # the shell
 Run at login (systemd user units, restart on crash, stop at logout). For a full
 NixOS setup, from boot through a login screen to niri with the shell, see
 [docs/nixos.md](docs/nixos.md).
+On Arch Linux, `arch/` has packages for pacman; see [docs/arch.md](docs/arch.md).
 
 ```sh
 (cd daemon && cargo build --release)
@@ -215,8 +216,8 @@ applications: the file picker, "open with", permissions, connections and screen 
 (`shell/dialog.qml` and `shell/dialog/`). Calypso starts it for each question,
 and it only passes on the answer. `niri/quickadapt.kdl` lets its window float.
 
-On Arch Linux, `arch/PKGBUILD` builds `quickadapt-dialog-git` with only the
-dialogs (`cd arch && makepkg -si`). Its niri window rule is in
+On Arch Linux, `arch/quickadapt-dialog/PKGBUILD` builds `quickadapt-dialog-git` with only the
+dialogs (`cd arch/quickadapt-dialog && makepkg -si`). Its niri window rule is in
 `/usr/share/quickadapt-dialog/niri/dialog.kdl`, to `include` from niri's config.
 
 ## Key bindings
@@ -368,8 +369,9 @@ Settings are kept in `~/.local/state/quickadapt/wallpaper.json`.
 
 When idle (and no inhibitor applies), the screen dims at 4 min, locks at 5 min,
 and the monitors switch off 30 s after locking. Inhibitors: the "Awake" toggle,
-playing video, a call, or any app's own idle inhibitor. The lock uses the system
-`swaylock` PAM service (`security.pam.services.swaylock`). The daemon
+playing video, a call, or any app's own idle inhibitor. The lock uses the PAM service
+`quickadapt` if `/etc/pam.d/quickadapt` exists (the Arch package installs it), and
+else `swaylock` (`security.pam.services.swaylock` on NixOS). The daemon
 holds a logind delay inhibitor, so the screen locks before the machine sleeps.
 
 Lock with `loginctl lock-session` (e.g. bind it in niri in place of swaylock) or

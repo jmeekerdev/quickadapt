@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs the shell. Quickshell knows a running shell by its config path, which qa uses too.
+exec qs -p /usr/share/quickadapt "$@"

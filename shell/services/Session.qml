@@ -105,9 +105,16 @@ Singleton {
         if (!pam.start()) { message = "Couldn't start authentication"; failed = true; }
     }
 
+    // The Arch package installs /etc/pam.d/quickadapt; NixOS has security.pam.services.swaylock.
+    property string pamService: "swaylock"
+    Process {
+        command: ["test", "-e", "/etc/pam.d/quickadapt"]
+        running: true
+        onExited: code => { if (code === 0) root.pamService = "quickadapt"; }
+    }
     PamContext {
         id: pam
-        config: "swaylock"     // NixOS: security.pam.services.swaylock
+        config: root.pamService
         onResponseRequiredChanged: {
             if (!responseRequired) return;
             respond(root.buffer);

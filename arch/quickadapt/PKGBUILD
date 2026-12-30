@@ -1,0 +1,62 @@
+# Build and install it with: makepkg -si
+# The whole shell for niri: the daemon, the shell, qa, the Firefox bridge and the units.
+pkgname=quickadapt-git
+pkgver=r0
+pkgrel=1
+pkgdesc='An activity-adaptive Quickshell shell for niri, with a Firefox bridge'
+arch=('x86_64' 'aarch64')
+url='https://github.com/jmeekerdev/quickadapt'
+license=('MIT')
+depends=('quickshell' 'quickadapt-dialog' 'niri' 'inter-font' 'ttf-material-symbols-variable'
+         'papirus-icon-theme' 'brightnessctl' 'wl-clipboard' 'dconf' 'dbus' 'jq' 'gcc-libs' 'glibc')
+makedepends=('git' 'cargo')
+optdepends=('firefox: the browser that the extension reports from'
+            'power-profiles-daemon: power profiles in quick settings'
+            'networkmanager: networks in quick settings'
+            'qt6-imageformats: WebP and other wallpapers'
+            'greetd-tuigreet: a login screen that starts niri-session')
+provides=('quickadapt')
+conflicts=('quickadapt')
+backup=('etc/pam.d/quickadapt')
+install=quickadapt.install
+source=("git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  git -C quickadapt log -1 --format="r$(git -C quickadapt rev-list --count HEAD).%h" --abbrev=7
+}
+
+prepare() {
+  cd quickadapt/daemon
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd quickadapt/daemon
+  CARGO_TARGET_DIR=target cargo build --frozen --release
+}
+
+check() {
+  cd quickadapt/daemon
+  CARGO_TARGET_DIR=target cargo test --frozen --release
+}
+
+package() {
+  local share="$pkgdir/usr/share/quickadapt"
+  cd quickadapt
+  install -D -m 0755 -t "$pkgdir/usr/bin" daemon/target/release/quickadaptd arch/bin/quickadapt arch/bin/qa
+  install -D -m 0755 scripts/claude-hooks.sh "$pkgdir/usr/bin/quickadapt-claude-hooks"
+  install -D -m 0644 -t "$pkgdir/usr/lib/systemd/user" arch/systemd/*.service
+  install -D -m 0644 -t "$pkgdir/usr/lib/mozilla/native-messaging-hosts" arch/mozilla/quickadapt.json
+  install -D -m 0644 arch/pam.d/quickadapt "$pkgdir/etc/pam.d/quickadapt"
+  install -D -m 0644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE
+  install -D -m 0644 -t "$pkgdir/usr/share/doc/$pkgname" docs/arch.md
+  # Key bindings for niri, which call qa from PATH.
+  install -d "$share/niri"
+  sed -e 's|"~/devel/quickAdapt/bin/qa"|"qa"|' \
+      -e 's|Paths assume the repo lives in ~/devel/quickAdapt.|This copy calls qa from PATH.|' \
+      niri/quickadapt.kdl > "$share/niri/quickadapt.kdl"
+  # The shell itself. Files starting with _ are for development.
+  cd shell
+  find . -type f ! -name "_*" -exec install -D -m 0644 {} "$share/{}" \;
+}

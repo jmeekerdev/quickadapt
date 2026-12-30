@@ -23,7 +23,7 @@ pkgver() {
 package() {
   local share="$pkgdir/usr/share/quickadapt-dialog"
   cd quickadapt
-  install -D -m 0755 arch/quickadapt-dialog "$pkgdir/usr/bin/quickadapt-dialog"
+  install -D -m 0755 arch/bin/quickadapt-dialog "$pkgdir/usr/bin/quickadapt-dialog"
   install -D -m 0644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE
   # The window rule for niri, which users may include. Other desktops do without it.
   install -d "$share/niri"

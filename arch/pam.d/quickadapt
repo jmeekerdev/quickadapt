@@ -1,0 +1,3 @@
+#%PAM-1.0
+# The lock screen of quickAdapt checks the password with this service.
+auth include login

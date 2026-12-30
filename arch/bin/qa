@@ -1,0 +1,4 @@
+#!/bin/sh
+# `qa <target> <function> [args]` calls into the running shell; `qa` alone lists them all.
+if [ $# -eq 0 ]; then exec qs -p /usr/share/quickadapt ipc show; fi
+exec qs -p /usr/share/quickadapt ipc call "$@"
